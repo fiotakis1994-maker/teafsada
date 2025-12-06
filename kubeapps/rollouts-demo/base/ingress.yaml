@@ -1,0 +1,37 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: rollouts-demo-ingress
+  annotations:
+    # Argocd synch wave
+    argocd.argoproj.io/sync-wave: "1"
+    # cert manager annotation to generate certificates
+    cert-manager.io/cluster-issuer: "sys-prod-issuer"
+  # common labels
+  labels:
+    kubeapp: rollouts-demo
+    environment: base
+spec:
+  # ingress controller class
+  ingressClassName: traefik-system
+  # tls secret & host assosiation
+  tls:
+  - hosts:
+    - rollouts-demo.base.kubeproject-template.novelcore.eu
+    secretName: rollouts-demo-crt
+  # ingress rules
+  rules:
+    # ingress host
+  - host: rollouts-demo.base.kubeproject-template.novelcore.eu
+    http:
+      paths:
+      # ingress path
+      - pathType: Prefix
+        path: "/"
+        backend:
+          service:
+            # refference service
+            name: rollouts-demo-svc
+            port:
+              # name of the refferenced port
+              name: http

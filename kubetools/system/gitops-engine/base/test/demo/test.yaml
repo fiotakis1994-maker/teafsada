@@ -1,0 +1,104 @@
+# EventSource that AUTO-CREATES GitHub webhooks
+apiVersion: argoproj.io/v1alpha1
+kind: EventSource
+metadata:
+  name: github-webhook-preview
+  namespace: gitops-engine
+spec:
+  service:
+    ports:
+      - port: 12000
+        targetPort: 12000
+  github:
+    preview-events:
+      # GitHub App authentication - enables auto-webhook creation
+      githubApp:
+        appIDSecretRef:
+          name: github-app-config
+          key: app-id
+        installationIDSecretRef:
+          name: github-app-config
+          key: installation-id
+        privateKeySecretRef:
+          name: github-app-private-key
+          key: private-key
+      
+      # Webhook configuration
+      webhook:
+        endpoint: "/"
+        port: "12000"
+        method: POST
+        # IMPORTANT: This URL tells GitHub where to send webhooks
+        # EventSource will automatically create the webhook with this URL
+        url: https://webhooks.gitops-engine.release-q2-2025-workflows.kubecore.eu/
+      
+      # Events to subscribe to
+      events:
+        - repository_dispatch  # Only subscribe to what you need
+      
+      # Repository configuration
+      repositories:
+        - owner: novelcore
+          names:
+            - release-q2-2025-workflows
+            - kubeapp-python-rc-demo
+      
+      active: true
+      contentType: json
+
+---
+# Ingress to make the EventSource reachable from GitHub
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: github-webhook-preview-ingress
+  namespace: gitops-engine
+  annotations:
+    cert-manager.io/cluster-issuer: "sys-prod-issuer"
+spec:
+  ingressClassName: traefik-system
+  rules:
+  - host: webhooks.gitops-engine.release-q2-2025-workflows.kubecore.eu
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: github-webhook-preview-eventsource-svc
+            port:
+              number: 12000
+  tls:
+  - hosts:
+    - webhooks.gitops-engine.release-q2-2025-workflows.kubecore.eu
+    secretName: webhooks.gitops-engine.release-q2-2025-workflows.kubecore.eu
+---
+# GitHub App Private Key Secret
+# You'll need to create this with your GitHub App private key
+apiVersion: v1
+kind: Secret
+metadata:
+  name: github-app-private-key
+  namespace: gitops-engine
+  annotations:
+    kubernetes.io/description: "GitHub App private key for authentication"
+type: Opaque
+data:
+  # Base64 encoded GitHub App private key (PEM format)
+  # cat private-key.pem | base64 -w0
+  private-key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFb2dJQkFBS0NBUUVBdDF0OFNiclg2YTVKbUQ4Z2FmZVg4K3JFVGpwT2lvWTY3aldnb3V2S1JKUjFWck03Cm1aNHZlbjFZUnFraDRRUGtLQkdPRDk1MWVWREtxYldabnVkcko1K2QrT1VFcThGMFdGeG1yeFNtd2EwNzVvV0kKSGdVKzRnR1dnOXlmZHlrUmNodDEwbEU3MExPTVB5UEhxeG5iSzB5ZmVnME9LU29zS2k2V1pXcWk0RWs0ZG9kWApOQXFTeDJ4R3pDQlMxa0ZjSWcydEpYY2tQZVI4ZzU0eU11MGUraDdxb29DejRIY3piQTlzYmwxUk9mdW9yaE9vClJSeUVMU1ZXSmJNZDE4dmE2dUQraHc5S0dNcHRsVmNKeGJubkR0NFAyUG9KZHBwTnZsSGg5c2s4ZUxFR2VyL1kKRHZ5R1RLYXErV1NVcENsUlQwakhqWVkybzlLTXlEd1ltRG1FZXdJREFRQUJBb0lCQUQrNDA2RHNCazEzL0t1awpoS2RQSE1md052alkycUxaczNGRndlWGMvQmFKWVo0WC9BYVBLd0R1dnRjUHdHNXE0OGZwRWU0QjZlR1hhbGRBCmZYcjBBaEZyTDROb1ZBODgxQ3BCTW81Mkp0MzRUbkQyeHk5bnMwcm9NbDd4TlpvNzg0d3NidTRBdlVEeXBUTHMKUkYvNlJHanY0QnlTblBGQmJzZmFHUHAxN05UMUJpa1ZGbEZra3NkdUMrdkRLVnFOU09aQkIwd1IzZzdxdiszSQpQRkRHODBkK1RqcWFoWGR5ZUk3UHVBdUtKbEt5V3VGNThVMVAva2taRnc1MFBXRmpaQ2xnZGdpbnBmM0Fob09DCk9ZcHlTTVBGUkc0ZzRGc2ZzMFpDRlFjNXFTeEw3NldUNmZPUzJ1SHowUSs4d0NFSE5xYmJZaEtnTFozYlRzdWwKVStuaGtBRUNnWUVBN1hjVGkyNzZUdXhqN0FueWtIemJGZnlLMkdJMGJrMk80MDh4QVVWUWx6ampnTk1Kek1HeQoyTElWWHdPaDJXSnRzdWdKNGtOeEpadlhsY3BrSUZHR1FPRzUrVi8rRHNldjNITzdRU2FKVEt1Wm9MMUNjNWJaCnUveEhpdThXSlFFREdjT3lpYTVOSVJ3bzV3dGNaV25BaWVXakxyUFkxWmN2YnVGNVNlc0xrM3NDZ1lFQXhhdEEKWG5IeUdHRXV6V0thM1JTM2Jxa0tpL1gyUVdVS1dWc3VDMVNmUmE2QzFiUUgyZzlOTmgxc24xRzF5RVBtU2JjTwpzQk1aWTl4TnFPU1VBVlBva0JkT3hXTW96a1ltZW0waDR1cG94RGpZK25IajE3MW5CeUFnSjBTdDlqaG9wSDR1CjJmQWtaY1BMSnVRVFZnSWdrOUljTUtnRVBRT0xnWFFvVk1GQ2d3RUNnWUJ4dFhGZ2RUWGJFUXNQL2Z0dkFMcVEKSHF3RnpaQzV1TjNSTHh5U05UVFFGT2VyeW1LSTc3L0tVQXczd1MrQlBzYTB3clBvNnM2RmFjaWo2NVJpZldkQwpMbFMxZXlmV3Yvd1FIa0x1Z1p1QllUSmhhLzhrQm5vZ3NEODU0aDdDZldlVXNNY1BjcTF3UzJHeXNSZi9YOUpZCnRlT2IrM2E3WUhmUUtwdS9yNU9OZlFLQmdGNEFTSVloYmQzR0tYbW1rTHJlSlRWTTBpVW8vTWl3Z2pGb09RZE8KWU1mRWE1ZXhHNkxKY0JCeUFidnFJYVp4RTh5dWJ4K3dsWHgxd2NDMW91VFd3RnYxbVpJb3k3ajhoMFBsTGg0NQpGMFZwTzFZdVh3bXptcEU2NTgrRXk2Mnh1YUd3R0J1d0piNzNVMTdWUzVTMVFrVEp3SG9yRElqdmJLSk5XUGlsClJ6b0JBb0dBSUdYR1R1TUp2dnRyZTNHeVZlaUlQZ2xvcU8zZWVueFNFbEFEdkRtcHlFMFV5Vm9VblVYNnBwUEQKT2NPSEtHVWYrcjdobjNxQ1g3WENBQkFQSlVQeDJTd1ZSN1UvdmRQR21oazJrdmo3a21HSDFPMTcxd0xwZ2owUAoyWXpVcUI5K085emp3d0dHSVplZkhNMlFkWHhyalVRNnRMZGhSanYwaHFJRTR6ZnY3OGs9Ci0tLS0tRU5EIFJTQSBQUklWQVRFIEtFWS0tLS0tCg== # Replace with your actual private key
+
+---
+# GitHub App Configuration Secret (for EventSource authentication)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: github-app-config
+  namespace: gitops-engine
+type: Opaque
+stringData:
+  # Base64 encoded values
+  # echo -n "123456" | base64
+  app-id: '990334'  # Replace with your GitHub App ID
+  # echo -n "789012" | base64  
+  installation-id: '54584049'  # Replace with your GitHub App Installation ID

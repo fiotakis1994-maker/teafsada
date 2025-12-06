@@ -1,0 +1,213 @@
+---
+# First, create the underlying Kubernetes Secret that holds all our values
+apiVersion: v1
+kind: Secret
+metadata:
+  name: example-secret
+  namespace: crossplane-system
+stringData:
+  username: demo-project
+  password: tnInsKmaf1cE5pY7d51mSE06lswLEWLbKADM8MvoA8+ACRCyXbme
+  url: novelcore.azurecr.io
+---
+# GitHub Actions Secrets
+apiVersion: actions.github.upbound.io/v1alpha1
+kind: ActionsSecret
+metadata:
+  annotations:
+    meta.upbound.io/example-id: actions/v1alpha1/actionssecret
+  labels:
+    testing.upbound.io/example-name: example_secret
+  name: example-secret
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    plaintextValueSecretRef:
+      key: username
+      name: example-secret
+      namespace: crossplane-system
+    repositorySelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubeapp-python-rc-demo
+    secretName: CI_BOT_REGISTRY_NAME_V2
+---
+apiVersion: actions.github.upbound.io/v1alpha1
+kind: ActionsSecret
+metadata:
+  annotations:
+    meta.upbound.io/example-id: actions/v1alpha1/actionssecret
+  labels:
+    testing.upbound.io/example-name: example_secret-pwd
+  name: example-secret-pwd
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    plaintextValueSecretRef:
+      key: password
+      name: example-secret
+      namespace: crossplane-system
+    repositorySelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubeapp-python-rc-demo
+    secretName: CI_BOT_REGISTRY_PWD_V2
+
+# ---
+# apiVersion: actions.github.upbound.io/v1alpha1
+# kind: ActionsSecret
+# metadata:
+#   annotations:
+#     meta.upbound.io/example-id: actions/v1alpha1/actionssecret
+#   labels:
+#     testing.upbound.io/example-name: example_secret-url
+#   name: example-secret-url
+# spec:
+#   providerConfigRef:
+#     name: github-default
+#   forProvider:
+#     plaintextValueSecretRef:
+#       key: url
+#       name: example-secret
+#       namespace: crossplane-system
+#     repositorySelector:
+#       matchLabels:
+#         testing.upbound.io/example-name: kubeapp-python-rc-demo
+#     secretName: REGISTRY_URL_V2
+---
+# GitHub Actions Variables
+apiVersion: actions.github.upbound.io/v1alpha1
+kind: ActionsVariable
+metadata:
+  annotations:
+    meta.upbound.io/example-id: actions/v1alpha1/actionsvariable
+  labels:
+    testing.upbound.io/example-name: kubeapp-python-rc-demo-registry-url
+  name: kubeapp-python-rc-demo-registry-url
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    repositorySelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubeapp-python-rc-demo
+    value: novelcore.azurecr.io
+    variableName: REGISTRY_URL_V2
+---
+# GitHub Actions Variables
+apiVersion: actions.github.upbound.io/v1alpha1
+kind: ActionsVariable
+metadata:
+  annotations:
+    meta.upbound.io/example-id: actions/v1alpha1/actionsvariable
+  labels:
+    testing.upbound.io/example-name: kubeapp-python-rc-demo-dns-variable
+  name: kubeapp-python-rc-demo-dns-variable
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    repositorySelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubeapp-python-rc-demo
+    value: release-q2-2025-workflows.kubecore.eu
+    variableName: BASE_PROJECT_DOMAIN
+---
+apiVersion: actions.github.upbound.io/v1alpha1
+kind: ActionsVariable
+metadata:
+  annotations:
+    meta.upbound.io/example-id: actions/v1alpha1/actionsvariable
+  labels:
+    testing.upbound.io/example-name: kubeapp-python-rc-demo-project-name-variable
+  name: kubeapp-python-rc-demo-project-name-variable
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    repositorySelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubeapp-python-rc-demo
+    value: release-q2-2025-workflows
+    variableName: PROJECT_NAME
+---
+apiVersion: actions.github.upbound.io/v1alpha1
+kind: ActionsVariable
+metadata:
+  annotations:
+    meta.upbound.io/example-id: actions/v1alpha1/actionsvariable
+  labels:
+    testing.upbound.io/example-name: kubeapp-python-rc-demo-runner-variable
+  name: kubeapp-python-rc-demo-runner-variable
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    repositorySelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubeapp-python-rc-demo
+    value: '["self-hosted","linux","x64","novecore-1"]'
+    variableName: RUNNER
+---
+apiVersion: actions.github.upbound.io/v1alpha1
+kind: ActionsVariable
+metadata:
+  annotations:
+    meta.upbound.io/example-id: actions/v1alpha1/actionsvariable
+  labels:
+    testing.upbound.io/example-name: kubeapp-python-rc-demo-runner-arm-variable
+  name: kubeapp-python-rc-demo-runner-arm-variable
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    repositorySelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubeapp-python-rc-demo
+    value: '["self-hosted","linux","novecore-1","ARM64"]'
+    variableName: RUNNER_ARM
+---
+
+# GitHub Actions Secrets
+apiVersion: actions.github.upbound.io/v1alpha1
+kind: ActionsSecret
+metadata:
+  annotations:
+    meta.upbound.io/example-id: actions/v1alpha1/actionssecret
+  labels:
+    testing.upbound.io/example-name: github-application-id
+  name: github-application-id
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    plaintextValueSecretRef:
+      key: githubAppID
+      name: github-app-repo-creds
+      namespace: argocd
+    repositorySelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubeapp-python-rc-demo
+    secretName: GH_APP_ID
+---
+# GitHub Actions Secrets
+apiVersion: actions.github.upbound.io/v1alpha1
+kind: ActionsSecret
+metadata:
+  annotations:
+    meta.upbound.io/example-id: actions/v1alpha1/actionssecret
+  labels:
+    testing.upbound.io/example-name: github-application-private-key
+  name: github-application-private-key
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    plaintextValueSecretRef:
+      key: githubAppPrivateKey
+      name: github-app-repo-creds
+      namespace: argocd
+    repositorySelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubeapp-python-rc-demo
+    secretName: GH_APP_PRIVATE_KEY

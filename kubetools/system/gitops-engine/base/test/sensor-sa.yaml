@@ -1,0 +1,107 @@
+# Dedicated Service Account for Workflow Execution
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: workflow-executor-sa
+  namespace: gitops-engine
+automountServiceAccountToken: true
+---
+# Role for workflow execution
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: workflow-executor-role
+  namespace: gitops-engine
+rules:
+# Core Kubernetes resources needed by workflows
+- apiGroups:
+  - ""
+  resources:
+  - pods
+  - pods/log
+  - pods/exec
+  - pods/status
+  verbs:
+  - create
+  - get
+  - list
+  - watch
+  - update
+  - patch
+  - delete
+# ConfigMaps and Secrets (for passing data between steps)
+- apiGroups:
+  - ""
+  resources:
+  - configmaps
+  - secrets
+  verbs:
+  - get
+  - list
+  - watch
+  - create
+  - update
+  - patch
+  - delete
+# PVCs (if workflows need persistent storage)
+- apiGroups:
+  - ""
+  resources:
+  - persistentvolumeclaims
+  verbs:
+  - create
+  - get
+  - list
+  - delete
+# Events for debugging
+- apiGroups:
+  - ""
+  resources:
+  - events
+  verbs:
+  - create
+  - patch
+# Argo Workflow resources
+- apiGroups:
+  - argoproj.io
+  resources:
+  - workflowtaskresults
+  - workflowtasksets
+  verbs:
+  - create
+  - get
+  - list
+  - watch
+  - update
+  - patch
+  - delete
+---
+# RoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: workflow-executor-rolebinding
+  namespace: gitops-engine
+subjects:
+- kind: ServiceAccount
+  name: workflow-executor-sa
+  namespace: gitops-engine
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: workflow-executor-role
+---
+# Update the default service account as a fallback
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: default-workflow-rolebinding
+  namespace: gitops-engine
+subjects:
+- kind: ServiceAccount
+  name: default
+  namespace: gitops-engine
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: workflow-executor-role

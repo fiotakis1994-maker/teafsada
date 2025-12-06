@@ -1,0 +1,22 @@
+[
+    {
+        "op": "replace",
+        "path": "/spec/selector/matchLabels/app",
+        "value": "kubeapp-python-rc-demo-staging"
+      },
+      {
+        "op": "replace",
+        "path": "/metadata/labels/kubeapp",
+        "value": "kubeapp-python-rc-demo-staging"
+      },
+      {
+        "op": "replace",
+        "path": "/metadata/labels/kubenv",
+        "value": "staging"
+      },
+      {
+        "op": "add",
+        "path": "/spec/workloadRef/name",
+        "value": "kubeapp-python-rc-demo-staging"
+      }
+  ]

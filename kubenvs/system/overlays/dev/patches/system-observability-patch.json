@@ -1,0 +1,27 @@
+[
+    {
+        "_comment": "This patches the providers to point to the proper overlays",
+        "_id": "elements",
+         "op": "replace",
+         "path": "/spec/generators/0/list/elements",
+         "value": [
+            {
+                "name": "observability-old"
+            }
+          ]
+    },
+    {
+        "_comment": "This patches the providers to point to the proper overlays",
+        "_id": "drySource",
+         "op": "replace",
+         "path": "/spec/template/spec/sourceHydrator/syncSource/targetBranch",
+         "value": "kubenv/system/observability/dev"
+    },
+    {
+        "_comment": "This patches the providers to point to the proper overlays",
+        "_id": "syncSource",
+         "op": "replace",
+         "path": "/spec/template/spec/sourceHydrator/hydrateTo/targetBranch",
+         "value": "kubenv/system/observability/dev-next"
+    }
+]

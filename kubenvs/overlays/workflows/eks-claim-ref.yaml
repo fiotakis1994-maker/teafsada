@@ -1,0 +1,836 @@
+# apiVersion: ec2.aws.upbound.io/v1beta1
+# kind: SecurityGroup
+# metadata:
+#   annotations:
+#     crossplane.io/composition-resource-name: clusterSecurityGroupImport
+#     crossplane.io/external-name: sg-038a4c12b92a20e52
+#   labels:
+#     crossplane.io/claim-name: ''
+#     crossplane.io/claim-namespace: ''
+#     crossplane.io/composite: eks-workflows
+#   name: eks-workflows-cjpcq
+# spec:
+#   deletionPolicy: Delete
+#   forProvider:
+#     description: >-
+#       EKS created security group applied to ENI that is attached to EKS Control
+#       Plane master nodes, as well as any managed workloads.
+#     region: eu-central-1
+#     tags:
+#       crossplane-kind: securitygroup.ec2.aws.upbound.io
+#       crossplane-name: eks-workflows-cjpcq
+#       crossplane-providerconfig: default
+#       eks.aws.platform.upbound.io/discovery: eks-workflows
+#     vpcId: vpc-0b8bed2f22cb14824
+#   initProvider: {}
+#   managementPolicies:
+#     - '*'
+#   providerConfigRef:
+#     name: default
+---
+
+apiVersion: eks.aws.upbound.io/v1beta2
+kind: Cluster
+metadata:
+  annotations:
+    crossplane.io/composition-resource-name: kubernetesCluster
+    crossplane.io/external-name: eks-workflows-7khq7
+  labels:
+    crossplane.io/claim-name: ''
+    crossplane.io/claim-namespace: ''
+    crossplane.io/composite: eks-workflows
+  name: eks-workflows-7khq7
+spec:
+  deletionPolicy: Delete
+  forProvider:
+    accessConfig:
+      authenticationMode: CONFIG_MAP
+      bootstrapClusterCreatorAdminPermissions: true
+    bootstrapSelfManagedAddons: true
+    kubernetesNetworkConfig:
+      elasticLoadBalancing: {}
+      ipFamily: ipv4
+      serviceIpv4Cidr: 10.100.0.0/16
+    region: eu-central-1
+    roleArn: arn:aws:iam::164550323998:role/eks-workflows-bjpd6
+    roleArnRef:
+      name: eks-workflows-bjpd6
+    roleArnSelector:
+      matchControllerRef: true
+      matchLabels:
+        role: controlplane
+    tags:
+      crossplane-kind: cluster.eks.aws.upbound.io
+      crossplane-name: eks-workflows-7khq7
+      crossplane-providerconfig: default
+    upgradePolicy:
+      supportType: EXTENDED
+    version: '1.31'
+    vpcConfig:
+      endpointPrivateAccess: true
+      subnetIdRefs:
+      - name: eks-workflows-tflz2
+      - name: eks-workflows-b684q
+      subnetIdSelector:
+        matchLabels:
+          access: public
+          networks.aws.platform.upbound.io/network-id: eks-workflows
+      subnetIds:
+      - subnet-07f63d4b027a26c36
+      - subnet-027f18e47aba44eb9
+  initProvider: {}
+  managementPolicies:
+  - '*'
+  providerConfigRef:
+    name: default
+---
+
+# apiVersion: eks.aws.upbound.io/v1beta1
+# kind: ClusterAuth
+# metadata:
+#   annotations:
+#     crossplane.io/composition-resource-name: kubeClusterAuth
+#     crossplane.io/external-name: eks-workflows-4bfzb
+#   labels:
+#     crossplane.io/claim-name: ''
+#     crossplane.io/claim-namespace: ''
+#     crossplane.io/composite: eks-workflows
+#   name: eks-workflows-4bfzb
+# spec:
+#   deletionPolicy: Delete
+#   forProvider:
+#     clusterName: eks-workflows-7khq7
+#     clusterNameRef:
+#       name: eks-workflows-7khq7
+#     clusterNameSelector:
+#       matchControllerRef: true
+#     refreshPeriod: 10m0s
+#     region: eu-central-1
+#   managementPolicies:
+#   - '*'
+#   providerConfigRef:
+#     name: default
+#   writeConnectionSecretToRef:
+#     name: 77ce0210-17ff-45e7-a527-c574430fdd38-ekscluster
+#     namespace: crossplane-system
+# ---
+
+apiVersion: helm.crossplane.io/v1beta1
+kind: ProviderConfig
+metadata:
+  annotations:
+    crossplane.io/composition-resource-name: providerConfig-helm
+  name: default
+spec:
+  credentials:
+    secretRef:
+      key: credentials
+      name: aws-secret
+      namespace: crossplane-system
+    source: Secret
+---
+
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: Role
+metadata:
+  annotations:
+    crossplane.io/composition-resource-name: controlplaneRole
+    crossplane.io/external-name: eks-workflows-bjpd6
+  labels:
+    crossplane.io/claim-name: ''
+    crossplane.io/claim-namespace: ''
+    crossplane.io/composite: eks-workflows
+    role: controlplane
+  name: eks-workflows-bjpd6
+spec:
+  deletionPolicy: Delete
+  forProvider:
+    assumeRolePolicy: |
+      {
+          "Version": "2012-10-17",
+          "Statement": [
+              {
+                  "Effect": "Allow",
+                  "Principal": {
+                      "Service": [
+                          "eks.amazonaws.com"
+                      ]
+                  },
+                  "Action": [
+                      "sts:AssumeRole"
+                  ]
+              }
+          ]
+        }
+    forceDetachPolicies: true
+    managedPolicyArns:
+    - arn:aws:iam::aws:policy/AmazonEKSClusterPolicy
+    # - arn:aws:iam::aws:policy/AmazonEBSCSIDriverPolicy
+    maxSessionDuration: 3600
+    path: /
+    tags:
+      crossplane-kind: role.iam.aws.upbound.io
+      crossplane-name: eks-workflows-bjpd6
+      crossplane-providerconfig: default
+  initProvider: {}
+  managementPolicies:
+  - '*'
+  providerConfigRef:
+    name: default
+---
+
+# apiVersion: iam.aws.upbound.io/v1beta1
+# kind: Role
+# metadata:
+#   annotations:
+#     crossplane.io/composition-resource-name: nodegroupRole
+#     crossplane.io/external-name: eks-workflows-fqh42
+#   labels:
+#     crossplane.io/claim-name: ''
+#     crossplane.io/claim-namespace: ''
+#     crossplane.io/composite: eks-workflows
+#     role: nodegroup
+#   name: eks-workflows-fqh42
+# spec:
+#   deletionPolicy: Delete
+#   forProvider:
+#     assumeRolePolicy: |
+#       {
+#           "Version": "2012-10-17",
+#           "Statement": [
+#               {
+#                   "Effect": "Allow",
+#                   "Principal": {
+#                       "Service": [
+#                           "ec2.amazonaws.com"
+#                       ]
+#                   },
+#                   "Action": [
+#                       "sts:AssumeRole"
+#                   ]
+#               }
+#           ]
+#         }
+#     forceDetachPolicies: true
+#     managedPolicyArns:
+#     - arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy
+#     - arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy
+#     - arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy
+#     - arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly
+#     maxSessionDuration: 3600
+#     path: /
+#     tags:
+#       crossplane-kind: role.iam.aws.upbound.io
+#       crossplane-name: eks-workflows-fqh42
+#       crossplane-providerconfig: default
+#   initProvider: {}
+#   managementPolicies:
+#   - '*'
+#   providerConfigRef:
+#     name: default
+# ---
+
+# apiVersion: ec2.aws.upbound.io/v1beta1
+# kind: InternetGateway
+# metadata:
+#   annotations:
+#     crossplane.io/composition-resource-name: igw
+#     crossplane.io/external-name: igw-0f0c19bf14999c78c
+#   labels:
+#     crossplane.io/claim-name: ''
+#     crossplane.io/claim-namespace: ''
+#     crossplane.io/composite: eks-workflows
+#     networks.aws.platform.upbound.io/network-id: eks-workflows
+#   name: eks-workflows-7j5dk
+# spec:
+#   deletionPolicy: Delete
+#   forProvider:
+#     region: eu-central-1
+#     tags:
+#       crossplane-kind: internetgateway.ec2.aws.upbound.io
+#       crossplane-name: eks-workflows-7j5dk
+#       crossplane-providerconfig: default
+#     vpcId: vpc-0b8bed2f22cb14824
+#     vpcIdRef:
+#       name: eks-workflows-f9tkx
+#     vpcIdSelector:
+#       matchControllerRef: true
+#   initProvider: {}
+#   managementPolicies:
+#   - '*'
+#   providerConfigRef:
+#     name: default
+# ---
+
+# apiVersion: ec2.aws.upbound.io/v1beta1
+# kind: MainRouteTableAssociation
+# metadata:
+#   annotations:
+#     crossplane.io/composition-resource-name: mrt
+#     crossplane.io/external-name: rtbassoc-0492c5aa4bf2e2b65
+#   labels:
+#     crossplane.io/claim-name: ''
+#     crossplane.io/claim-namespace: ''
+#     crossplane.io/composite: eks-workflows
+#     networks.aws.platform.upbound.io/network-id: eks-workflows
+#   name: eks-workflows-4jgt6
+# spec:
+#   deletionPolicy: Delete
+#   forProvider:
+#     region: eu-central-1
+#     routeTableId: rtb-0d0b3c47160effdff
+#     routeTableIdRef:
+#       name: eks-workflows-j65lk
+#     routeTableIdSelector:
+#       matchControllerRef: true
+#     vpcId: vpc-0b8bed2f22cb14824
+#     vpcIdRef:
+#       name: eks-workflows-f9tkx
+#     vpcIdSelector:
+#       matchControllerRef: true
+#   initProvider: {}
+#   managementPolicies:
+#   - '*'
+#   providerConfigRef:
+#     name: default
+# ---
+
+# apiVersion: ec2.aws.upbound.io/v1beta1
+# kind: RouteTable
+# metadata:
+#   annotations:
+#     crossplane.io/composition-resource-name: rt
+#     crossplane.io/external-name: rtb-0d0b3c47160effdff
+#   labels:
+#     crossplane.io/claim-name: ''
+#     crossplane.io/claim-namespace: ''
+#     crossplane.io/composite: eks-workflows
+#     networks.aws.platform.upbound.io/network-id: eks-workflows
+#   name: eks-workflows-j65lk
+# spec:
+#   deletionPolicy: Delete
+#   forProvider:
+#     region: eu-central-1
+#     tags:
+#       crossplane-kind: routetable.ec2.aws.upbound.io
+#       crossplane-name: eks-workflows-j65lk
+#       crossplane-providerconfig: default
+#     vpcId: vpc-0b8bed2f22cb14824
+#     vpcIdRef:
+#       name: eks-workflows-f9tkx
+#     vpcIdSelector:
+#       matchControllerRef: true
+#   initProvider: {}
+#   managementPolicies:
+#   - '*'
+#   providerConfigRef:
+#     name: default
+# ---
+
+# apiVersion: ec2.aws.upbound.io/v1beta1
+# kind: RouteTableAssociation
+# metadata:
+#   annotations:
+#     crossplane.io/composition-resource-name: rta-eu-central-1a-192-168-0-0-18-public
+#     crossplane.io/external-name: rtbassoc-0079cc1c5507db89e
+#   labels:
+#     crossplane.io/claim-name: ''
+#     crossplane.io/claim-namespace: ''
+#     crossplane.io/composite: eks-workflows
+#     networks.aws.platform.upbound.io/network-id: eks-workflows
+#   name: eks-workflows-f8x6v
+# spec:
+#   deletionPolicy: Delete
+#   forProvider:
+#     region: eu-central-1
+#     routeTableId: rtb-0d0b3c47160effdff
+#     routeTableIdRef:
+#       name: eks-workflows-j65lk
+#     routeTableIdSelector:
+#       matchControllerRef: true
+#     subnetId: subnet-07f63d4b027a26c36
+#     subnetIdRef:
+#       name: eks-workflows-tflz2
+#     subnetIdSelector:
+#       matchControllerRef: true
+#       matchLabels:
+#         access: public
+#         zone: eu-central-1a
+#   initProvider: {}
+#   managementPolicies:
+#   - '*'
+#   providerConfigRef:
+#     name: default
+# ---
+
+# apiVersion: ec2.aws.upbound.io/v1beta1
+# kind: RouteTableAssociation
+# metadata:
+#   annotations:
+#     crossplane.io/composition-resource-name: rta-eu-central-1b-192-168-64-0-18-public
+#     crossplane.io/external-name: rtbassoc-04de532f8ee4c6023
+#   labels:
+#     crossplane.io/claim-name: ''
+#     crossplane.io/claim-namespace: ''
+#     crossplane.io/composite: eks-workflows
+#     networks.aws.platform.upbound.io/network-id: eks-workflows
+#   name: eks-workflows-jt2nd
+# spec:
+#   deletionPolicy: Delete
+#   forProvider:
+#     region: eu-central-1
+#     routeTableId: rtb-0d0b3c47160effdff
+#     routeTableIdRef:
+#       name: eks-workflows-j65lk
+#     routeTableIdSelector:
+#       matchControllerRef: true
+#     subnetId: subnet-027f18e47aba44eb9
+#     subnetIdRef:
+#       name: eks-workflows-b684q
+#     subnetIdSelector:
+#       matchControllerRef: true
+#       matchLabels:
+#         access: public
+#         zone: eu-central-1b
+#   initProvider: {}
+#   managementPolicies:
+#   - '*'
+#   providerConfigRef:
+#     name: default
+# ---
+
+# apiVersion: ec2.aws.upbound.io/v1beta1
+# kind: RouteTableAssociation
+# metadata:
+#   annotations:
+#     crossplane.io/composition-resource-name: rta-eu-central-1b-192-168-192-0-18-private
+#     crossplane.io/external-name: rtbassoc-00b046ffb198a5cd7
+#   labels:
+#     crossplane.io/claim-name: ''
+#     crossplane.io/claim-namespace: ''
+#     crossplane.io/composite: eks-workflows
+#     networks.aws.platform.upbound.io/network-id: eks-workflows
+#   name: eks-workflows-s487l
+# spec:
+#   deletionPolicy: Delete
+#   forProvider:
+#     region: eu-central-1
+#     routeTableId: rtb-0d0b3c47160effdff
+#     routeTableIdRef:
+#       name: eks-workflows-j65lk
+#     routeTableIdSelector:
+#       matchControllerRef: true
+#     subnetId: subnet-02a20a83b63f313c7
+#     subnetIdRef:
+#       name: eks-workflows-s5bvc
+#     subnetIdSelector:
+#       matchControllerRef: true
+#       matchLabels:
+#         access: private
+#         zone: eu-central-1b
+#   initProvider: {}
+#   managementPolicies:
+#   - '*'
+#   providerConfigRef:
+#     name: default
+# ---
+
+# apiVersion: ec2.aws.upbound.io/v1beta1
+# kind: RouteTableAssociation
+# metadata:
+#   annotations:
+#     crossplane.io/composition-resource-name: rta-eu-central-1a-192-168-128-0-18-private
+#     crossplane.io/external-name: rtbassoc-0c2aba193c721bcaf
+#   labels:
+#     crossplane.io/claim-name: ''
+#     crossplane.io/claim-namespace: ''
+#     crossplane.io/composite: eks-workflows
+#     networks.aws.platform.upbound.io/network-id: eks-workflows
+#   name: eks-workflows-x4h4t
+# spec:
+#   deletionPolicy: Delete
+#   forProvider:
+#     region: eu-central-1
+#     routeTableId: rtb-0d0b3c47160effdff
+#     routeTableIdRef:
+#       name: eks-workflows-j65lk
+#     routeTableIdSelector:
+#       matchControllerRef: true
+#     subnetId: subnet-0b0f06c1e1b1b01d7
+#     subnetIdRef:
+#       name: eks-workflows-hgcr5
+#     subnetIdSelector:
+#       matchControllerRef: true
+#       matchLabels:
+#         access: private
+#         zone: eu-central-1a
+#   initProvider: {}
+#   managementPolicies:
+#   - '*'
+#   providerConfigRef:
+#     name: default
+# ---
+
+# apiVersion: ec2.aws.upbound.io/v1beta1
+# kind: SecurityGroup
+# metadata:
+#   annotations:
+#     crossplane.io/composition-resource-name: sg
+#     crossplane.io/external-name: sg-08f1bf9dc3cca8593
+#   labels:
+#     crossplane.io/claim-name: ''
+#     crossplane.io/claim-namespace: ''
+#     crossplane.io/composite: eks-workflows
+#     networks.aws.platform.upbound.io/network-id: eks-workflows
+#   name: eks-workflows-dszs6
+# spec:
+#   deletionPolicy: Delete
+#   forProvider:
+#     description: Allow access to databases
+#     name: platform-ref-aws-cluster
+#     region: eu-central-1
+#     tags:
+#       crossplane-kind: securitygroup.ec2.aws.upbound.io
+#       crossplane-name: eks-workflows-dszs6
+#       crossplane-providerconfig: default
+#     vpcId: vpc-0b8bed2f22cb14824
+#     vpcIdRef:
+#       name: eks-workflows-f9tkx
+#     vpcIdSelector:
+#       matchControllerRef: true
+#   initProvider: {}
+#   managementPolicies:
+#   - '*'
+#   providerConfigRef:
+#     name: default
+# ---
+
+# apiVersion: ec2.aws.upbound.io/v1beta1
+# kind: SecurityGroupRule
+# metadata:
+#   annotations:
+#     crossplane.io/composition-resource-name: sgr-postgres
+#     crossplane.io/external-name: sgrule-4203732598
+#   labels:
+#     crossplane.io/claim-name: ''
+#     crossplane.io/claim-namespace: ''
+#     crossplane.io/composite: eks-workflows
+#     networks.aws.platform.upbound.io/network-id: eks-workflows
+#   name: eks-workflows-879fb
+# spec:
+#   deletionPolicy: Delete
+#   forProvider:
+#     cidrBlocks:
+#     - 0.0.0.0/0
+#     description: Everywhere
+#     fromPort: 5432
+#     protocol: tcp
+#     region: eu-central-1
+#     securityGroupId: sg-08f1bf9dc3cca8593
+#     securityGroupIdRef:
+#       name: eks-workflows-dszs6
+#     securityGroupIdSelector:
+#       matchControllerRef: true
+#     toPort: 5432
+#     type: ingress
+#   initProvider: {}
+#   managementPolicies:
+#   - '*'
+#   providerConfigRef:
+#     name: default
+# ---
+
+# apiVersion: ec2.aws.upbound.io/v1beta1
+# kind: SecurityGroupRule
+# metadata:
+#   annotations:
+#     crossplane.io/composition-resource-name: sgr-mysql
+#     crossplane.io/external-name: sgrule-2965969498
+#   labels:
+#     crossplane.io/claim-name: ''
+#     crossplane.io/claim-namespace: ''
+#     crossplane.io/composite: eks-workflows
+#     networks.aws.platform.upbound.io/network-id: eks-workflows
+#   name: eks-workflows-nm8zf
+# spec:
+#   deletionPolicy: Delete
+#   forProvider:
+#     cidrBlocks:
+#     - 0.0.0.0/0
+#     description: Everywhere
+#     fromPort: 3306
+#     protocol: tcp
+#     region: eu-central-1
+#     securityGroupId: sg-08f1bf9dc3cca8593
+#     securityGroupIdRef:
+#       name: eks-workflows-dszs6
+#     securityGroupIdSelector:
+#       matchControllerRef: true
+#     toPort: 3306
+#     type: ingress
+#   initProvider: {}
+#   managementPolicies:
+#   - '*'
+#   providerConfigRef:
+#     name: default
+# ---
+
+apiVersion: ec2.aws.upbound.io/v1beta1
+kind: Subnet
+metadata:
+  annotations:
+    crossplane.io/composition-resource-name: subnet-eu-central-1b-192-168-64-0-18-public
+    crossplane.io/external-name: subnet-027f18e47aba44eb9
+  labels:
+    access: public
+    crossplane.io/claim-name: ''
+    crossplane.io/claim-namespace: ''
+    crossplane.io/composite: eks-workflows
+    networks.aws.platform.upbound.io/network-id: eks-workflows
+    zone: eu-central-1b
+  name: eks-workflows-b684q
+spec:
+  deletionPolicy: Delete
+  forProvider:
+    availabilityZone: eu-central-1b
+    cidrBlock: 192.168.64.0/18
+    mapPublicIpOnLaunch: true
+    privateDnsHostnameTypeOnLaunch: ip-name
+    region: eu-central-1
+    tags:
+      crossplane-kind: subnet.ec2.aws.upbound.io
+      crossplane-name: eks-workflows-b684q
+      crossplane-providerconfig: default
+      kubernetes.io/role/elb: '1'
+      networks.aws.platform.upbound.io/network-id: eks-workflows
+    vpcId: vpc-0b8bed2f22cb14824
+    vpcIdRef:
+      name: eks-workflows-f9tkx
+    vpcIdSelector:
+      matchControllerRef: true
+  initProvider: {}
+  managementPolicies:
+  - '*'
+  providerConfigRef:
+    name: default
+
+# ---
+
+# apiVersion: ec2.aws.upbound.io/v1beta1
+# kind: Subnet
+# metadata:
+#   annotations:
+#     crossplane.io/composition-resource-name: subnet-eu-central-1a-192-168-128-0-18-private
+#     crossplane.io/external-name: subnet-0b0f06c1e1b1b01d7
+#   labels:
+#     access: private
+#     crossplane.io/claim-name: ''
+#     crossplane.io/claim-namespace: ''
+#     crossplane.io/composite: eks-workflows
+#     networks.aws.platform.upbound.io/network-id: eks-workflows
+#     zone: eu-central-1a
+#   name: eks-workflows-hgcr5
+# spec:
+#   deletionPolicy: Delete
+#   forProvider:
+#     availabilityZone: eu-central-1a
+#     cidrBlock: 192.168.128.0/18
+#     privateDnsHostnameTypeOnLaunch: ip-name
+#     region: eu-central-1
+#     tags:
+#       crossplane-kind: subnet.ec2.aws.upbound.io
+#       crossplane-name: eks-workflows-hgcr5
+#       crossplane-providerconfig: default
+#       kubernetes.io/role/internal-elb: '1'
+#     vpcId: vpc-0b8bed2f22cb14824
+#     vpcIdRef:
+#       name: eks-workflows-f9tkx
+#     vpcIdSelector:
+#       matchControllerRef: true
+#   initProvider: {}
+#   managementPolicies:
+#   - '*'
+#   providerConfigRef:
+#     name: default
+# ---
+
+# apiVersion: ec2.aws.upbound.io/v1beta1
+# kind: Subnet
+# metadata:
+#   annotations:
+#     crossplane.io/composition-resource-name: subnet-eu-central-1b-192-168-192-0-18-private
+#     crossplane.io/external-name: subnet-02a20a83b63f313c7
+#   labels:
+#     access: private
+#     crossplane.io/claim-name: ''
+#     crossplane.io/claim-namespace: ''
+#     crossplane.io/composite: eks-workflows
+#     networks.aws.platform.upbound.io/network-id: eks-workflows
+#     zone: eu-central-1b
+#   name: eks-workflows-s5bvc
+# spec:
+#   deletionPolicy: Delete
+#   forProvider:
+#     availabilityZone: eu-central-1b
+#     cidrBlock: 192.168.192.0/18
+#     privateDnsHostnameTypeOnLaunch: ip-name
+#     region: eu-central-1
+#     tags:
+#       crossplane-kind: subnet.ec2.aws.upbound.io
+#       crossplane-name: eks-workflows-s5bvc
+#       crossplane-providerconfig: default
+#       kubernetes.io/role/internal-elb: '1'
+#     vpcId: vpc-0b8bed2f22cb14824
+#     vpcIdRef:
+#       name: eks-workflows-f9tkx
+#     vpcIdSelector:
+#       matchControllerRef: true
+#   initProvider: {}
+#   managementPolicies:
+#   - '*'
+#   providerConfigRef:
+#     name: default
+---
+
+apiVersion: ec2.aws.upbound.io/v1beta1
+kind: Subnet
+metadata:
+  annotations:
+    crossplane.io/composition-resource-name: subnet-eu-central-1a-192-168-0-0-18-public
+    crossplane.io/external-name: subnet-07f63d4b027a26c36
+  labels:
+    access: public
+    crossplane.io/claim-name: ''
+    crossplane.io/claim-namespace: ''
+    crossplane.io/composite: eks-workflows
+    networks.aws.platform.upbound.io/network-id: eks-workflows
+    zone: eu-central-1a
+  name: eks-workflows-tflz2
+spec:
+  deletionPolicy: Delete
+  forProvider:
+    availabilityZone: eu-central-1a
+    cidrBlock: 192.168.0.0/18
+    mapPublicIpOnLaunch: true
+    privateDnsHostnameTypeOnLaunch: ip-name
+    region: eu-central-1
+    tags:
+      crossplane-kind: subnet.ec2.aws.upbound.io
+      crossplane-name: eks-workflows-tflz2
+      crossplane-providerconfig: default
+      kubernetes.io/role/elb: '1'
+      networks.aws.platform.upbound.io/network-id: eks-workflows
+    vpcId: vpc-0b8bed2f22cb14824
+    vpcIdRef:
+      name: eks-workflows-f9tkx
+    vpcIdSelector:
+      matchControllerRef: true
+  initProvider: {}
+  managementPolicies:
+  - '*'
+  providerConfigRef:
+    name: default
+---
+
+apiVersion: ec2.aws.upbound.io/v1beta1
+kind: VPC
+metadata:
+  annotations:
+    crossplane.io/composition-resource-name: vpc
+    crossplane.io/external-name: vpc-0b8bed2f22cb14824
+  labels:
+    crossplane.io/claim-name: ''
+    crossplane.io/claim-namespace: ''
+    crossplane.io/composite: eks-workflows
+    networks.aws.platform.upbound.io/network-id: eks-workflows
+  name: eks-workflows-f9tkx
+spec:
+  deletionPolicy: Delete
+  forProvider:
+    cidrBlock: 192.168.0.0/16
+    enableDnsHostnames: true
+    enableDnsSupport: true
+    instanceTenancy: default
+    region: eu-central-1
+    tags:
+      Name: eks-workflows
+      crossplane-kind: vpc.ec2.aws.upbound.io
+      crossplane-name: eks-workflows-f9tkx
+      crossplane-providerconfig: default
+  initProvider: {}
+  managementPolicies:
+  - '*'
+  providerConfigRef:
+    name: default
+---
+
+# IAM Role for EKS Node Group
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: Role
+metadata:
+  name: release-q2-2025-test-nodegroup-role
+  annotations:
+    meta.upbound.io/kubeproject: wf-test
+    crossplane.io/external-name: release-q2-2025-test-nodegroup-role
+spec:
+  forProvider:
+    assumeRolePolicy: |
+      {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Service": "ec2.amazonaws.com"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      }
+    tags:
+      Name: release-q2-2025-test-nodegroup-role
+  providerConfigRef:
+    name: default
+---
+# EKS Node Group with workflow-system label and taints
+# EKS Node Group following AWS Prescriptive Guidance patterns
+apiVersion: eks.aws.upbound.io/v1beta2
+kind: NodeGroup
+metadata:
+  annotations:
+    crossplane.io/external-name: test-nodegroup
+  name: test-nodegroup
+spec:
+  forProvider:
+    clusterNameSelector:
+      matchLabels:
+        crossplane.io/composite: eks-workflows
+    instanceTypes:
+    - m5.xlarge #r7i.4xlarge
+    nodeRoleArnRef:
+      name: release-q2-2025-test-nodegroup-role
+    region: eu-central-1
+    scalingConfig:
+      desiredSize: 0
+      maxSize: 1
+      minSize: 0
+    subnetIdRefs:
+    - name: eks-workflows-tflz2 # Changed from subnet-07f63d4b027a26c36 to the K8s resource name
+    # Add labels to the NodeGroup
+    labels:
+      kubecore.eu/kubeline-job: "greek-embeddings-preprocessing"
+      node-type: "ml-workload"
+    # Taints to control pod placement
+    taint:
+    # Custom taint for your specific workload
+    - effect: NO_SCHEDULE
+      key: kubecore.eu/kubeline-job
+      value: "greek-embeddings-preprocessing"
+    # Allow critical system pods (kube-system components)
+    - effect: NO_SCHEDULE
+      key: CriticalAddonsOnly
+      value: "true"
+  providerConfigRef:
+    name: default
+  managementPolicies:
+  - '*'

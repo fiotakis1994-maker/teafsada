@@ -1,0 +1,76 @@
+apiVersion: argoproj.io/v1alpha1
+kind: CronWorkflow
+metadata:
+  name: cleanup-processed-deployments
+  namespace: gitops-engine
+spec:
+  schedules:
+  - "*/15 * * * *" # Run every 6 hours
+  timezone: "UTC"
+  concurrencyPolicy: "Replace"
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  workflowSpec:
+    serviceAccountName: workflow-executor-sa
+    entrypoint: cleanup-deployments
+    ttlStrategy:
+      secondsAfterCompletion: 3600 # Clean up completed workflows after 1 hour
+    templates:
+    - name: cleanup-deployments
+      script:
+        image: bitnami/kubectl:latest
+        command: [ bash ]
+        source: |
+          echo "🧹 Starting cleanup of old deployment tracking entries..."
+
+          # Get the current timestamp
+          CURRENT_TIME=$(date +%s)
+
+          # Maximum age in seconds (24 hours)
+          MAX_AGE=$((24 * 60 * 60))
+
+          # Get all entries from the ConfigMap
+          ENTRIES=$(kubectl get configmap processed-deployments -n gitops-engine -o json 2>/dev/null)
+
+          if [ -z "$ENTRIES" ]; then
+            echo "No processed-deployments ConfigMap found"
+            exit 0
+          fi
+
+          # Get all keys
+          KEYS=$(echo "$ENTRIES" | jq -r '.data | keys[]' 2>/dev/null || echo "")
+
+          if [ -z "$KEYS" ]; then
+            echo "No entries to clean up"
+            exit 0
+          fi
+
+          REMOVED_COUNT=0
+          TOTAL_COUNT=0
+
+          for KEY in $KEYS; do
+            TOTAL_COUNT=$((TOTAL_COUNT + 1))
+            # Get the timestamp for this entry
+            TIMESTAMP=$(echo "$ENTRIES" | jq -r ".data[\"$KEY\"]" 2>/dev/null)
+            
+            if [ -n "$TIMESTAMP" ] && [ "$TIMESTAMP" != "null" ]; then
+              # Try to parse the timestamp
+              ENTRY_TIME=$(date -d "$TIMESTAMP" +%s 2>/dev/null || echo "0")
+              
+              if [ "$ENTRY_TIME" -gt 0 ]; then
+                AGE=$((CURRENT_TIME - ENTRY_TIME))
+                
+                if [ "$AGE" -gt "$MAX_AGE" ]; then
+                  echo "Removing old entry: $KEY (age: $((AGE / 3600)) hours)"
+                  kubectl patch configmap processed-deployments -n gitops-engine \
+                    --type=json \
+                    -p="[{\"op\": \"remove\", \"path\": \"/data/$KEY\"}]" 2>/dev/null || echo "Failed to remove $KEY"
+                  REMOVED_COUNT=$((REMOVED_COUNT + 1))
+                else
+                  echo "Keeping entry: $KEY (age: $((AGE / 3600)) hours)"
+                fi
+              fi
+            fi
+          done
+
+          echo "✅ Cleanup completed. Removed $REMOVED_COUNT old entries out of $TOTAL_COUNT total entries."

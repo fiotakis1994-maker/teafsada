@@ -1,0 +1,43 @@
+[
+    {
+        "_comment": "This patches the argo appset labels that define the ownership",
+        "op": "replace",
+        "path": "/metadata/labels/kubecore.eu~1kubenv",
+        "value": "hybrid"
+    },
+    {
+        "_comment": "This patches the argo applicationset labels that define the bootstrap application",
+         "op": "replace",
+         "path": "/spec/generators/0/list/elements/0/path",
+         "value": "root/overlays/hybrid"
+    },
+    {
+        "_comment": "This patches the argo applicationset labels that define the system application",
+         "op": "replace",
+         "path": "/spec/generators/0/list/elements/1/path",
+         "value": "kubenvs/system/overlays/hybrid"
+    },
+    {
+        "_comment": "This removes the bootstrap element from the list",
+        "op": "remove",
+        "path": "/spec/generators/0/list/elements/1"
+    },
+    {
+        "_comment": "This patches the project that the appset is registered on due to suffix",
+        "op": "replace",
+        "path": "/spec/template/metadata/name",
+        "value": "{{name}}-hybrid"
+    },
+    {
+        "_comment": "This patches the argo generated application labels that define the ownership",
+        "op": "replace",
+        "path": "/spec/template/metadata/labels/kubecore.eu~1kubenv",
+        "value": "hybrid"
+    },
+    {
+        "_comment": "This patches the name of the generated application",
+        "op": "replace",
+        "path": "/spec/template/spec/project",
+        "value": "kubecore-system-hybrid"
+    }
+]

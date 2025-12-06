@@ -1,0 +1,78 @@
+[
+  {
+    "_comment": "Set ingress name for production",
+    "_id": "prod-ingress-name",
+    "op": "replace",
+    "path": "/metadata/name",
+    "value": "argo-workflow-ingress"
+  },
+  {
+    "_comment": "Set cluster issuer and Traefik annotations for HTTPS in production",
+    "_id": "prod-ingress-annotations",
+    "op": "replace",
+    "path": "/metadata/annotations",
+    "value": {
+      "cert-manager.io/cluster-issuer": "sys-prod-issuer",
+      "traefik.ingress.kubernetes.io/router.entrypoints": "websecure",
+      "traefik.ingress.kubernetes.io/router.tls": "true",
+      "traefik.ingress.kubernetes.io/ssl-redirect": "true",
+      "traefik.ingress.kubernetes.io/router.middlewares": "default-https-redirectscheme@kubernetescrd"
+    }
+  },
+  {
+    "_comment": "Set ingress class name for traefik",
+    "_id": "prod-ingress-class",
+    "op": "replace",
+    "path": "/spec/ingressClassName",
+    "value": "traefik-system"
+  },
+  {
+    "_comment": "Set host for production environment",
+    "_id": "prod-ingress-host",
+    "op": "replace",
+    "path": "/spec/rules/0/host",
+    "value": "workflow.prod.release-q2-2025-workflows.kubecore.eu"
+  },
+  {
+    "_comment": "Set path configuration",
+    "_id": "prod-ingress-path",
+    "op": "replace",
+    "path": "/spec/rules/0/http/paths/0/path",
+    "value": "/"
+  },
+  {
+    "_comment": "Set path type to Prefix",
+    "_id": "prod-ingress-pathtype",
+    "op": "replace",
+    "path": "/spec/rules/0/http/paths/0/pathType",
+    "value": "Prefix"
+  },
+  {
+    "_comment": "Set backend service name",
+    "_id": "prod-ingress-backend-service",
+    "op": "replace",
+    "path": "/spec/rules/0/http/paths/0/backend/service/name",
+    "value": "argo-workflows-server"
+  },
+  {
+    "_comment": "Set backend service port",
+    "_id": "prod-ingress-backend-port",
+    "op": "replace",
+    "path": "/spec/rules/0/http/paths/0/backend/service/port/number",
+    "value": 2746
+  },
+  {
+    "_comment": "Add TLS configuration for production",
+    "_id": "prod-ingress-tls-add",
+    "op": "add",
+    "path": "/spec/tls",
+    "value": [
+      {
+        "hosts": [
+          "workflow.prod.release-q2-2025-workflows.kubecore.eu"
+        ],
+        "secretName": "argo-workflow-prod-traefik-crt"
+      }
+    ]
+  }
+]

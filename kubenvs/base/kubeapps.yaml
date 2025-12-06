@@ -1,0 +1,62 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: kubeapps
+  namespace: argocd
+  labels:
+    kubecore.eu/kubeproject: release-q2-2025-workflows
+    kubecore.eu/kubenv: base
+    kubecore.eu/part-of: system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  generators:
+  - matrix:
+      generators:
+      - list:
+          # KubeApps list with ID 'apps'
+          elements:
+            # - kubeapp: rollouts-demo
+            &kubeapps
+            - kubeapp: kubeapp-python-rc-demo
+            - kubeapp: kubeapp-python-rc
+      - list:
+          # Environments list with ID 'kubenvs'
+          elements: &kubenvs
+            - kubenv: dev
+            - kubenv: staging
+            - kubenv: prod
+  template:
+    metadata:
+      name: '{{kubeapp}}-{{kubenv}}'
+      labels:
+        kubecore.eu/kubeproject: release-q2-2025-workflows
+        kubecore.eu/kubenv: '{{kubenv}}'
+        kubecore.eu/part-of: kubeapps
+        kubecore.eu/kubeapp: '{{kubeapp}}'
+        kubecore.eu/sdlc-component: '{{kubeapp}}'
+      annotations:
+        argocd.argoproj.io/sync-wave: "1"
+    spec:
+      project: release-q2-2025-workflows-apps-{{kubenv}}
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{kubeapp}}-{{kubenv}}'
+      sourceHydrator:
+        drySource:
+          repoURL: https://github.com/novelcore/release-q2-2025-workflows.git
+          path: 'kubeapps/{{kubeapp}}/overlays/{{kubenv}}'
+          targetRevision: 'HEAD'
+        syncSource:
+          targetBranch: kubenv/kubeapp/{{kubeapp}}/{{kubenv}}
+          path: 'kubeapps/{{kubeapp}}/overlays/{{kubenv}}'
+        hydrateTo:
+          targetBranch: kubenv/kubeapp/{{kubeapp}}/{{kubenv}}-next
+      syncPolicy:
+        syncOptions:
+        - CreateNamespace=true
+        - ApplyOutOfSyncOnly=true
+        - RespectIgnoreDifferences=true
+        automated:
+          prune: true
+          selfHeal: true

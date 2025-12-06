@@ -1,0 +1,88 @@
+---
+
+apiVersion: team.github.upbound.io/v1alpha1
+kind: TeamRepository
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/teamrepository
+  labels:
+    testing.upbound.io/example-name: kubeapp-python-rc-demo-project
+  name: kubeapp-python-rc-demo-project
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    # 'pull', 'triage', 'push', 'maintain', 'admin'
+    permission: triage
+    repositorySelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubeapp-python-rc-demo
+    teamIdSelector:
+      matchLabels:
+        testing.upbound.io/example-name: demo-project
+---
+
+apiVersion: team.github.upbound.io/v1alpha1
+kind: TeamRepository
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/teamrepository
+  labels:
+    testing.upbound.io/example-name: kubeapp-python-rc-demo-project-software
+  name: kubeapp-python-rc-demo-project-software
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    # 'pull', 'triage', 'push', 'maintain', 'admin'
+    permission: maintain
+    repositorySelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubeapp-python-rc-demo
+    teamIdSelector:
+      matchLabels:
+        testing.upbound.io/example-name: demo-project-software
+---
+
+apiVersion: team.github.upbound.io/v1alpha1
+kind: TeamRepository
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/teamrepository
+  labels:
+    testing.upbound.io/example-name: kubeapp-python-rc-demo-project-ops
+  name: kubeapp-python-rc-demo-project-ops
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    # 'pull', 'triage', 'push', 'maintain', 'admin'
+    permission: admin
+    repositorySelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubeapp-python-rc-demo
+    teamIdSelector:
+      matchLabels:
+        testing.upbound.io/example-name: demo-project-ops
+---
+
+apiVersion: team.github.upbound.io/v1alpha1
+kind: TeamRepository
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/teamrepository
+  labels:
+    testing.upbound.io/example-name: kubeapp-python-rc-demo-project-buisness
+  name: kubeapp-python-rc-demo-project-buisness
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    # 'pull', 'triage', 'push', 'maintain', 'admin'
+    permission: triage
+    repositorySelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubeapp-python-rc-demo
+    teamIdSelector:
+      matchLabels:
+        testing.upbound.io/example-name: demo-project-buisness

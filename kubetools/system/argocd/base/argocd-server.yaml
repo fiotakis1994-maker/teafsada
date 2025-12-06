@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/component: server
+    app.kubernetes.io/instance: argocd
+    app.kubernetes.io/name: argocd-server
+    app.kubernetes.io/part-of: argocd
+  name: argocd-server
+spec:
+  replicas: 1
+  template:
+    spec:
+      initContainers:
+        - name: rollout-extension
+          image: quay.io/argoprojlabs/argocd-extension-installer:v0.0.8
+          env:
+          - name: EXTENSION_URL
+            value: https://github.com/argoproj-labs/rollout-extension/releases/download/v0.3.7/extension.tar
+          volumeMounts:
+            - name: extensions
+              mountPath: /tmp/extensions/
+          securityContext:
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+      containers:
+      - name: argocd-server
+        args:
+        - /usr/local/bin/argocd-server
+        - --insecure
+        env:
+        - name: ARGOCD_MAX_CONCURRENT_OPERATIONS
+          value: "20"  # Default is 25, reducing it may help
+        - name: ARGOCD_GRPC_BUFFER_SIZE
+          value: "20"  # Increase buffer size to 10MB
+        - name: ARGOCD_GRPC_MAX_SIZE_MB
+          value: "20"
+        volumeMounts:
+            - name: extensions
+              mountPath: /tmp/extensions/
+      volumes:
+        - name: extensions
+          emptyDir: {}
+      # containers:
+      # - name: argocd-server
+      #   # other container spec details...
+      # tolerations:
+      # - effect: NoSchedule
+      #   key: node-role.kubernetes.io/master
+      #   operator: Exists

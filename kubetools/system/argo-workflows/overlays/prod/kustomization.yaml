@@ -1,0 +1,32 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+
+resources:
+# - ../../base
+- ../ha
+- zitadel-secret.yaml
+- sso-config-server.yaml
+- complete-cluster-rbac.yaml
+- namespace-roles.yaml
+- service-acc.yaml
+- service-acc-token-secret.yaml
+
+patches:
+- path: ingress-patch.json
+  target:
+    group: networking.k8s.io
+    version: v1
+    kind: Ingress
+    name: argo-workflows-server
+
+- path: sso-patch.json
+  target:
+    kind: ConfigMap
+    name: argo-workflows-workflow-controller-configmap
+
+
+- path: server-deployment-patch.json
+  target:
+    kind: Deployment
+    name: argo-workflows-server

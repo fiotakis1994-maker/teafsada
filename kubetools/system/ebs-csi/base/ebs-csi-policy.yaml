@@ -1,0 +1,125 @@
+# Create the OIDC Identity Provider
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: OpenIDConnectProvider
+metadata:
+  name: eks-oidc-provider
+  namespace: crossplane-system
+spec:
+  forProvider:
+    url: "https://oidc.eks.eu-central-1.amazonaws.com/id/755F61B02EC32524E272A152470633DB"
+    clientIdList:
+      - "sts.amazonaws.com"
+    thumbprintList:
+      - "9e99a48a9960b14926bb7f3b02e22da2b0ab7280" # EKS OIDC root CA thumbprint
+      - "06f1aa330ea7863cb049b7e959e1cdc4501c2fa6" # Backup thumbprint
+  providerConfigRef:
+    name: default
+
+---
+# Updated IAM Role with correct OIDC provider ARN
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: Role
+metadata:
+  name: ebs-csi-role
+  namespace: crossplane-system
+spec:
+  forProvider:
+    assumeRolePolicy: |
+      {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Federated": "arn:aws:iam::164550323998:oidc-provider/oidc.eks.eu-central-1.amazonaws.com/id/755F61B02EC32524E272A152470633DB"
+            },
+            "Action": "sts:AssumeRoleWithWebIdentity",
+            "Condition": {
+              "StringEquals": {
+                "oidc.eks.eu-central-1.amazonaws.com/id/755F61B02EC32524E272A152470633DB:sub": "system:serviceaccount:kube-system:ebs-csi-controller-sa",
+                "oidc.eks.eu-central-1.amazonaws.com/id/755F61B02EC32524E272A152470633DB:aud": "sts.amazonaws.com"
+              }
+            }
+          }
+        ]
+      }
+  providerConfigRef:
+    name: default
+
+---
+# Updated Service Account with correct role ARN reference
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ebs-csi-controller-sa
+  namespace: kube-system
+  annotations:
+    # This should reference the actual role ARN after it's created
+    # You may need to update this with the actual ARN once the role is provisioned
+    eks.amazonaws.com/role-arn: "arn:aws:iam::164550323998:role/ebs-csi-role"
+---
+apiVersion: aws.upbound.io/v1beta1
+kind: ProviderConfig
+metadata:
+  name: default
+spec:
+  credentials:
+    secretRef:
+      key: credentials
+      name: aws-secret
+      namespace: crossplane-system
+    source: Secret
+---
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: Policy
+metadata:
+  name: ebs-csi-policy
+  namespace: crossplane-system
+spec:
+  forProvider:
+    policy: |
+      {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": [
+              "ec2:CreateSnapshot",
+              "ec2:AttachVolume",
+              "ec2:CreateVolume",
+              "ec2:DeleteSnapshot",
+              "ec2:DeleteVolume",
+              "ec2:DescribeAvailabilityZones",
+              "ec2:DescribeInstances",
+              "ec2:DescribeSnapshots",
+              "ec2:DescribeTags",
+              "ec2:DescribeVolumes",
+              "ec2:DescribeVolumesModifications",
+              "ec2:DetachVolume",
+              "ec2:ModifyVolume",
+              "ec2:CreateTags"
+            ],
+            "Resource": "*"
+          }
+        ]
+      }
+  providerConfigRef:
+    name: default
+
+
+---
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: RolePolicyAttachment
+metadata:
+  name: ebs-csi-role-policy-attachment
+  namespace: crossplane-system
+spec:
+  forProvider:
+    roleRef:
+      name: ebs-csi-role
+    policyArnRef:
+      name: ebs-csi-policy
+  providerConfigRef:
+    name: default
+
+---

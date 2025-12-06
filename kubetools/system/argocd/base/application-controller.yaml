@@ -1,0 +1,14 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: argocd-application-controller
+spec:
+  template:
+    spec:
+      containers:
+      - name: argocd-application-controller
+        env:
+        - name: ARGOCD_GRPC_BUFFER_SIZE
+          value: "20"
+        - name: ARGOCD_CONTROLLER_GRPC_MAX_SIZE_MB
+          value: "20"

@@ -1,0 +1,22 @@
+[
+  {
+    "op": "replace",
+    "path": "/spec/rules/0/host",
+    "value": "rollouts-demo.dev.kubeproject-template.novelcore.eu"
+  },
+  {
+      "op": "replace",
+      "path": "/spec/tls/0/hosts/0",
+      "value": "rollouts-demo.dev.kubeproject-template.novelcore.eu"
+  },
+  {
+      "op": "replace",
+      "path": "/spec/tls/0/secretName",
+      "value": "rollouts-demo.dev.kubeproject-template.novelcore.eu"
+  },
+  {
+      "op": "replace",
+      "path":  "/metadata/labels/kubenv",
+      "value": "dev"
+  }
+]

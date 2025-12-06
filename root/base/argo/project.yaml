@@ -1,0 +1,121 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: PruneLast=true
+    # argocd.argoproj.io/sync-wave: "-2"
+  labels:
+    kubecore.eu/kubeproject: release-q2-2025-workflows
+    kubecore.eu/kubenv: base
+    kubecore.eu/part-of: system
+  creationTimestamp: null
+  name: release-q2-2025-workflows
+  namespace: argocd
+spec:
+  clusterResourceBlacklist:
+  - group: cilium.io
+    kind: CiliumIdentity
+  clusterResourceWhitelist:
+  - group: '*'
+    kind: '*'
+  description: release-q2-2025-workflows project for base environment
+  destinations:
+  - namespace: '*'
+    server: '*'
+  namespaceResourceWhitelist:
+  - group: '*'
+    kind: '*'
+  sourceRepos:
+  - 'https://github.com/novelcore/release-q2-2025-workflows.git'
+status: {}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: PruneLast=true
+    # argocd.argoproj.io/sync-wave: "-1"
+  labels:
+    kubecore.eu/kubeproject: release-q2-2025-workflows
+    kubecore.eu/kubenv: base
+  creationTimestamp: null
+  name: release-q2-2025-workflows-sys
+  namespace: argocd
+spec:
+  clusterResourceBlacklist:
+  - group: cilium.io
+    kind: CiliumIdentity
+  clusterResourceWhitelist:
+  - group: '*'
+    kind: '*'
+  description: release-q2-2025-workflows project for system apps for base environment
+  destinations:
+  - namespace: '*'
+    server: '*'
+  namespaceResourceWhitelist:
+  - group: '*'
+    kind: '*'
+  sourceRepos:
+  - 'https://github.com/novelcore/release-q2-2025-workflows.git'
+status: {}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: PruneLast=true
+    # argocd.argoproj.io/sync-wave: "0"
+  labels:
+    kubecore.eu/kubeproject: release-q2-2025-workflows
+    kubecore.eu/kubenv: base
+  creationTimestamp: null
+  name: release-q2-2025-workflows-apps
+  namespace: argocd
+spec:
+  clusterResourceBlacklist:
+  - group: cilium.io
+    kind: CiliumIdentity
+  clusterResourceWhitelist:
+  - group: '*'
+    kind: '*'
+  description: release-q2-2025-workflows project for kubeapps for base environment
+  destinations:
+  - namespace: '*'
+    server: '*'
+  namespaceResourceWhitelist:
+  - group: '*'
+    kind: '*'
+  sourceRepos:
+  - 'https://github.com/novelcore/release-q2-2025-workflows.git'
+status: {}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: PruneLast=true
+    # argocd.argoproj.io/sync-wave: "-2"
+  creationTimestamp: null
+  name: kubecore-system
+  namespace: argocd
+  labels:
+    kubecore.eu/kubeproject: release-q2-2025-workflows
+    kubecore.eu/kubenv: base
+    kubecore.eu/part-of: system
+spec:
+  clusterResourceBlacklist:
+  - group: cilium.io
+    kind: CiliumIdentity
+  clusterResourceWhitelist:
+  - group: '*'
+    kind: '*'
+  description: release-q2-2025-workflows project for base environment
+  destinations:
+  - namespace: '*'
+    server: '*'
+  namespaceResourceWhitelist:
+  - group: '*'
+    kind: '*'
+  sourceRepos:
+  - 'https://github.com/novelcore/release-q2-2025-workflows.git'
+status: {}

@@ -1,0 +1,32 @@
+[    
+  {
+      "op": "replace",
+      "path": "/spec/selector/matchLabels/app",
+      "value": "kubeapp-python-rc-demo-dev"
+  },
+  {
+      "op": "replace",
+      "path": "/spec/template/metadata/labels/app",
+      "value": "kubeapp-python-rc-demo-dev"
+  },
+  {
+    "op": "replace",
+    "path": "/spec/template/spec/serviceAccountName",
+    "value": "kubeapp-python-rc-demo-sa-dev"
+  },
+  {
+    "op": "replace",
+    "path": "/spec/template/spec/containers/0/envFrom/0/configMapRef/name",
+    "value": "kubeapp-python-rc-demo-config-dev"
+  },
+  {
+    "op": "replace",
+    "path": "/spec/template/spec/containers/0/envFrom/1/secretRef/name",
+    "value": "kubeapp-python-rc-demo-secret-dev"
+  },
+  {
+    "op": "replace",
+    "path": "/spec/template/spec/imagePullSecrets/0/name",
+    "value": "registry-credentials-dev"
+  }
+]

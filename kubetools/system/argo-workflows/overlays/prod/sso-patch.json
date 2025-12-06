@@ -1,0 +1,9 @@
+[
+    {
+      "_comment": "Replace ConfigMap data.config with Zitadel SSO configuration (fixed indentation)",
+      "_id": "update-sso-config",
+      "op": "replace",
+      "path": "/data/config",
+      "value": "sso:\n  issuer: https://zitadel.kubecore.novelcore.org\n  clientId:\n    name: argo-workflows-zitadel\n    key: client-id\n  clientSecret:\n    name: argo-workflows-zitadel\n    key: client-secret\n  redirectUrl: https://workflow.prod.release-q2-2025-workflows.kubecore.eu/oauth2/callback\n  scopes: [\"openid\", \"profile\", \"email\", \"groups\"]"
+    }
+  ]

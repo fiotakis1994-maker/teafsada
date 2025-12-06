@@ -1,0 +1,12 @@
+[
+    {
+        "op": "replace",
+        "path": "/spec/selector/app",
+        "value": "rollouts-demo-staging"
+    },
+    {
+        "op": "replace",
+        "path":  "/metadata/labels/kubenv",
+        "value": "staging"
+    }
+  ]

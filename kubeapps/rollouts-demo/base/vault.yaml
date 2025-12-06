@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: rollouts-demo-secret
+  annotations:
+    # Argocd synch wave
+    argocd.argoproj.io/sync-wave: "0"
+    # vault annotations for argocd lovely plugin synch
+    # avp.kubernetes.io/path: "kv-v2/data/kubecore/kubeapps/deliberate/dev/deliberate-clustering-api"
+    # avp.kubernetes.io/secret-version: "1"
+  labels:
+    kubeapp: rollouts-demo
+    environment: base
+    
+type: Opaque
+stringData:
+  ALGORITHM: <ALGORITHM>
+  API_CLIENT_ID: <API_CLIENT_ID>
+  API_CLIENT_SECRET: <API_CLIENT_SECRET>
+  PROJECT_ID: <PROJECT_ID>

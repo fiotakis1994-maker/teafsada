@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: simple-ml-workflow
+  namespace: argo-workflows
+spec:
+  entrypoint: single-step
+  serviceAccountName: workflow-executor-test
+  # workflow-executor-test
+  
+  templates:
+  - name: single-step
+    container:
+      image: alpine:latest
+      command: ["/bin/sh"]
+      args: ["-c", "echo 'Hello from dedicated workflows node!' && sleep 10 && echo 'Workflow completed!'"]
+      resources:
+        limits:
+          memory: "256Mi"
+          cpu: "0.1"
+        requests:
+          memory: "128Mi"
+          cpu: "0.05"
+    
+    # Correct syntax for archiving logs at template level
+    # archiveLocation:
+    #   archiveLogs: true

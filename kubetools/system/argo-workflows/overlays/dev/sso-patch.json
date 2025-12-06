@@ -1,0 +1,9 @@
+[
+  {
+    "_comment": "Update ConfigMap with RBAC configuration, removing secretWhitelist",
+    "_id": "update-sso-config-with-rbac",
+    "op": "replace",
+    "path": "/data/config",
+    "value": "sso:\n  issuer: https://zitadel.kubecore.novelcore.org\n  clientId:\n    name: argo-workflows-zitadel\n    key: client-id\n  clientSecret:\n    name: argo-workflows-zitadel\n    key: client-secret\n  redirectUrl: https://workflow.dev.release-q2-2025-workflows.kubecore.eu/oauth2/callback\n  scopes: [\"openid\", \"profile\", \"email\", \"groups\"]\n  rbac:\n    enabled: true"
+  }
+]

@@ -1,0 +1,616 @@
+# VPC and Network Infrastructure
+---
+apiVersion: ec2.aws.upbound.io/v1beta1
+kind: VPC
+metadata:
+  name: vpc-080eb5deac22b18d1
+  annotations:
+    meta.upbound.io/kubeproject: wf-test
+    crossplane.io/external-name: vpc-080eb5deac22b18d1
+spec:
+  forProvider:
+    region: eu-central-1
+    cidrBlock: 10.0.0.0/16
+    enableDnsSupport: true
+    enableDnsHostnames: true
+    tags:
+      Name: vpc-080eb5deac22b18d1
+  providerConfigRef:
+    name: default
+---
+# Public Subnet 1
+apiVersion: ec2.aws.upbound.io/v1beta1
+kind: Subnet
+metadata:
+  name: subnet-public-1
+  annotations:
+    meta.upbound.io/kubeproject: wf-test
+    crossplane.io/external-name: subnet-public-1
+spec:
+  forProvider:
+    region: eu-central-1
+    cidrBlock: 10.0.1.0/24
+    vpcIdRef:
+      name: vpc-080eb5deac22b18d1
+    availabilityZone: eu-central-1a
+    mapPublicIpOnLaunch: true
+    tags:
+      Name: subnet-public-1
+      "kubernetes.io/role/elb": "1"
+  providerConfigRef:
+    name: default
+---
+
+# Public Subnet 2
+# apiVersion: ec2.aws.upbound.io/v1beta1
+# kind: Subnet
+# metadata:
+#   name: subnet-public-2
+#   annotations:
+#     meta.upbound.io/deliberate: conda-dev
+#     crossplane.io/external-name: subnet-0d8496a29ed3ef2ac
+# spec:
+#   forProvider:
+#     region: eu-central-1
+#     cidrBlock: 10.0.2.0/24
+#     vpcIdRef:
+#       name: katrina-vpc
+#     availabilityZone: eu-central-1b
+#     mapPublicIpOnLaunch: true
+#     tags:
+#       Name: subnet-public-2
+#       "kubernetes.io/role/elb": "1"
+#   providerConfigRef:
+#     name: default
+
+---
+
+# Private Subnet 1
+# apiVersion: ec2.aws.upbound.io/v1beta1
+# kind: Subnet
+# metadata:
+#   name: subnet-private-1
+#   annotations:
+#     meta.upbound.io/kubeproject: wf-test
+#     crossplane.io/external-name: subnet-private-1
+# spec:
+#   forProvider:
+#     region: eu-central-1
+#     cidrBlock: 10.0.3.0/24
+#     vpcIdRef:
+#       name: katrina-vpc
+#     availabilityZone: eu-central-1a
+#     mapPublicIpOnLaunch: false
+#     tags:
+#       Name: subnet-private-1
+#       "kubernetes.io/role/internal-elb": "1"
+#   providerConfigRef:
+#     name: default
+
+---
+
+# Private Subnet 2
+# apiVersion: ec2.aws.upbound.io/v1beta1
+# kind: Subnet
+# metadata:
+#   name: subnet-private-2
+#   annotations:
+#     meta.upbound.io/deliberate: conda-dev
+#     crossplane.io/external-name: subnet-0484fd5dab8a350b3
+# spec:
+#   forProvider:
+#     region: eu-central-1
+#     cidrBlock: 10.0.4.0/24
+#     vpcIdRef:
+#       name: katrina-vpc
+#     availabilityZone: eu-central-1b
+#     mapPublicIpOnLaunch: false
+#     tags:
+#       Name: subnet-private-2
+#       "kubernetes.io/role/internal-elb": "1"
+#   providerConfigRef:
+#     name: default
+
+---
+# Internet Gateway
+apiVersion: ec2.aws.upbound.io/v1beta1
+kind: InternetGateway
+metadata:
+  name: release-q2-2025-workflows-igw
+  annotations:
+    meta.upbound.io/kubeproject: wf-test
+    crossplane.io/external-name: release-q2-2025-workflows-igw
+spec:
+  forProvider:
+    region: eu-central-1
+    vpcIdRef:
+      name: vpc-080eb5deac22b18d1
+    tags:
+      Name: release-q2-2025-workflows-igw
+  providerConfigRef:
+    name: default
+---
+# Elastic IP for NAT Gateway
+apiVersion: ec2.aws.upbound.io/v1beta1
+kind: EIP
+metadata:
+  name: release-q2-2025-workflows-eip
+  annotations:
+    meta.upbound.io/kubeproject: wf-test
+    crossplane.io/external-name: release-q2-2025-workflows-eip
+spec:
+  forProvider:
+    region: eu-central-1
+    tags:
+      Name: release-q2-2025-workflows-eip
+  providerConfigRef:
+    name: default
+---
+# NAT Gateway
+apiVersion: ec2.aws.upbound.io/v1beta1
+kind: NATGateway
+metadata:
+  name: release-q2-2025-workflows-nat
+  annotations:
+    meta.upbound.io/kubeproject: wf-test
+    crossplane.io/external-name: release-q2-2025-workflows-nat
+spec:
+  forProvider:
+    region: eu-central-1
+    subnetIdRef:
+      name: subnet-public-1
+    allocationIdRef:
+      name: release-q2-2025-workflows-eip
+    tags:
+      Name: release-q2-2025-workflows-nat
+  providerConfigRef:
+    name: default
+---
+# Public Route Table
+apiVersion: ec2.aws.upbound.io/v1beta1
+kind: RouteTable
+metadata:
+  name: release-q2-2025-workflows-rt-public
+  annotations:
+    meta.upbound.io/kubeproject: wf-test
+    crossplane.io/external-name: release-q2-2025-workflows-rt-public
+spec:
+  forProvider:
+    region: eu-central-1
+    vpcIdRef:
+      name: vpc-080eb5deac22b18d1
+    tags:
+      Name: release-q2-2025-workflows-public-rt
+  providerConfigRef:
+    name: default
+---
+# Route for Public Route Table
+apiVersion: ec2.aws.upbound.io/v1beta1
+kind: Route
+metadata:
+  name: release-q2-2025-workflows-route-public
+  annotations:
+    meta.upbound.io/kubeproject: wf-test
+    crossplane.io/external-name: release-q2-2025-workflows-route-public
+spec:
+  forProvider:
+    region: eu-central-1
+    routeTableIdRef:
+      name: release-q2-2025-workflows-rt-public
+    destinationCidrBlock: "0.0.0.0/0"
+    gatewayIdRef:
+      name: release-q2-2025-workflows-igw
+  providerConfigRef:
+    name: default
+---
+
+# # Private Route Table
+# apiVersion: ec2.aws.upbound.io/v1beta1
+# kind: RouteTable
+# metadata:
+#   name: katrina-rt-private
+#   annotations:
+#     meta.upbound.io/deliberate: conda-dev
+#     crossplane.io/external-name: rtb-05f0e8a30cb9a3757
+# spec:
+#   forProvider:
+#     region: eu-central-1
+#     vpcIdRef:
+#       name: katrina-vpc
+#     tags:
+#       Name: katrina-private-rt
+#   providerConfigRef:
+#     name: default
+
+---
+
+# # Route for Private Route Table
+# apiVersion: ec2.aws.upbound.io/v1beta1
+# kind: Route
+# metadata:
+#   name: katrina-route-private
+#   annotations:
+#     meta.upbound.io/deliberate: conda-dev
+#     # crossplane.io/external-name: r-rtb-05f0e8a30cb9a37571080289494
+# spec:
+#   forProvider:
+#     region: eu-central-1
+#     routeTableIdRef:
+#       name: katrina-rt-private
+#     destinationCidrBlock: "0.0.0.0/0"
+#     natGatewayIdRef:
+#       name: katrina-nat
+#   providerConfigRef:
+#     name: default
+
+---
+# Route Table Association for Public Subnet 1
+apiVersion: ec2.aws.upbound.io/v1beta1
+kind: RouteTableAssociation
+metadata:
+  name: release-q2-2025-workflows-rta-public-1
+  annotations:
+    meta.upbound.io/kubeproject: wf-test
+    crossplane.io/external-name: release-q2-2025-workflows-rta-public-1
+spec:
+  forProvider:
+    region: eu-central-1
+    routeTableIdRef:
+      name: release-q2-2025-workflows-rt-public
+    subnetIdRef:
+      name: subnet-public-1
+  providerConfigRef:
+    name: default
+---
+
+# Route Table Association for Public Subnet 2
+# apiVersion: ec2.aws.upbound.io/v1beta1
+# kind: RouteTableAssociation
+# metadata:
+#   name: katrina-rta-public-2
+#   annotations:
+#     meta.upbound.io/deliberate: conda-dev
+#     crossplane.io/external-name: rtbassoc-0cd83f1f5891f1dd8
+# spec:
+#   forProvider:
+#     region: eu-central-1
+#     routeTableIdRef:
+#       name: katrina-rt-public
+#     subnetIdRef:
+#       name: subnet-public-2
+#   providerConfigRef:
+#     name: default
+
+---
+
+# Route Table Association for Private Subnet 1
+# apiVersion: ec2.aws.upbound.io/v1beta1
+# kind: RouteTableAssociation
+# metadata:
+#   name: katrina-rta-private-1
+#   annotations:
+#     meta.upbound.io/deliberate: conda-dev
+#     crossplane.io/external-name: rtbassoc-0350187adc6163820
+# spec:
+#   forProvider:
+#     region: eu-central-1
+#     routeTableIdRef:
+#       name: katrina-rt-private
+#     subnetIdRef:
+#       name: subnet-private-1
+#   providerConfigRef:
+#     name: default
+
+---
+
+# Route Table Association for Private Subnet 2
+# apiVersion: ec2.aws.upbound.io/v1beta1
+# kind: RouteTableAssociation
+# metadata:
+#   name: katrina-rta-private-2
+#   annotations:
+#     meta.upbound.io/deliberate: conda-dev
+#     crossplane.io/external-name: rtbassoc-0a3dd3150b3774da0
+# spec:
+#   forProvider:
+#     region: eu-central-1
+#     routeTableIdRef:
+#       name: katrina-rt-private
+#     subnetIdRef:
+#       name: subnet-private-2
+#   providerConfigRef:
+#     name: default
+
+---
+# IAM Role for EKS Cluster
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: Role
+metadata:
+  name: release-q2-2025-workflows-cluster-role
+  annotations:
+    meta.upbound.io/kubeproject: wf-test
+    crossplane.io/external-name: release-q2-2025-workflows-cluster-role
+spec:
+  forProvider:
+    assumeRolePolicy: |
+      {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Service": "eks.amazonaws.com"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      }
+    tags:
+      Name: release-q2-2025-workflows-cluster-role
+  providerConfigRef:
+    name: default
+---
+# Policy Attachment for EKS Cluster Role
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: RolePolicyAttachment
+metadata:
+  name: release-q2-2025-workflows-cluster-policy
+  annotations:
+    meta.upbound.io/kubeproject: wf-test
+    crossplane.io/external-name: release-q2-2025-workflows-cluster-role-20241116152653846500000024
+spec:
+  forProvider:
+    policyArn: arn:aws:iam::aws:policy/AmazonEKSClusterPolicy
+    roleRef:
+      name: release-q2-2025-workflows-cluster-role
+  providerConfigRef:
+    name: default
+---
+# IAM Role for EKS Node Group
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: Role
+metadata:
+  name: release-q2-2025-workflows-nodegroup-role
+  annotations:
+    meta.upbound.io/kubeproject: wf-test
+    crossplane.io/external-name: release-q2-2025-workflows-nodegroup-role
+spec:
+  forProvider:
+    assumeRolePolicy: |
+      {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Service": "ec2.amazonaws.com"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      }
+    tags:
+      Name: release-q2-2025-workflows-nodegroup-role
+  providerConfigRef:
+    name: default
+---
+# Policy Attachment 1 for EKS Node Group Role
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: RolePolicyAttachment
+metadata:
+  name: release-q2-2025-workflows-nodegroup-policy1
+  annotations:
+    meta.upbound.io/kubeproject: wf-test
+    crossplane.io/external-name: release-q2-2025-workflows-nodegroup-role-20241116153338780200000025
+spec:
+  forProvider:
+    policyArn: arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy
+    roleRef:
+      name: release-q2-2025-workflows-nodegroup-role
+  providerConfigRef:
+    name: default
+---
+# Policy Attachment 2 for EKS Node Group Role
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: RolePolicyAttachment
+metadata:
+  name: release-q2-2025-workflows-nodegroup-policy2
+  annotations:
+    meta.upbound.io/kubeproject: wf-test
+    crossplane.io/external-name: release-q2-2025-workflows-nodegroup-role-20241116153420718800000027
+spec:
+  forProvider:
+    policyArn: arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy
+    roleRef:
+      name: release-q2-2025-workflows-nodegroup-role
+  providerConfigRef:
+    name: default
+---
+# Policy Attachment 3 for EKS Node Group Role
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: RolePolicyAttachment
+metadata:
+  name: release-q2-2025-workflows-nodegroup-policy3
+  annotations:
+    meta.upbound.io/kubeproject: wf-test
+    crossplane.io/external-name: release-q2-2025-workflows-nodegroup-role-20241116153418787200000026
+spec:
+  forProvider:
+    policyArn: arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly
+    roleRef:
+      name: release-q2-2025-workflows-nodegroup-role
+  providerConfigRef:
+    name: default
+---
+# Security Group for EKS Cluster
+apiVersion: ec2.aws.upbound.io/v1beta1
+kind: SecurityGroup
+metadata:
+  name: release-q2-2025-workflows-cluster-sg
+  annotations:
+    meta.upbound.io/kubeproject: wf-test
+    crossplane.io/external-name: release-q2-2025-workflows-cluster-sg
+spec:
+  forProvider:
+    region: eu-central-1
+    vpcIdRef:
+      name: vpc-080eb5deac22b18d1
+    description: "Security group for EKS cluster private access"
+    tags:
+      Name: release-q2-2025-workflows-cluster-sg
+  providerConfigRef:
+    name: default
+---
+# Security Group for Node Groups
+apiVersion: ec2.aws.upbound.io/v1beta1
+kind: SecurityGroup
+metadata:
+  name: release-q2-2025-workflows-nodegroup-sg
+  annotations:
+    meta.upbound.io/kubeproject: wf-test
+    crossplane.io/external-name: release-q2-2025-workflows-nodegroup-sg
+spec:
+  forProvider:
+    region: eu-central-1
+    vpcIdRef:
+      name: vpc-080eb5deac22b18d1
+    description: "Security group for EKS node groups"
+    tags:
+      Name: release-q2-2025-workflows-nodegroup-sg
+  providerConfigRef:
+    name: default
+---
+# Ingress Rule for EKS Cluster Security Group
+apiVersion: ec2.aws.upbound.io/v1beta1
+kind: SecurityGroupRule
+metadata:
+  name: release-q2-2025-workflows-cluster-sg-ingress
+  annotations:
+    meta.upbound.io/kubeproject: wf-test
+    crossplane.io/external-name: release-q2-2025-workflows-cluster-sg-ingress
+spec:
+  forProvider:
+    region: eu-central-1
+    type: ingress
+    fromPort: 443
+    toPort: 443
+    protocol: tcp
+    sourceSecurityGroupIdRef:
+      name: release-q2-2025-workflows-nodegroup-sg
+    securityGroupIdRef:
+      name: release-q2-2025-workflows-cluster-sg
+  providerConfigRef:
+    name: default
+---
+# Egress Rule for Node Group Security Group (Allow All Outbound Traffic)
+apiVersion: ec2.aws.upbound.io/v1beta1
+kind: SecurityGroupRule
+metadata:
+  name: release-q2-2025-workflows-nodegroup-sg-egress-all
+  annotations:
+    meta.upbound.io/kubeproject: wf-test
+    crossplane.io/external-name: release-q2-2025-workflows-nodegroup-sg-egress-all
+spec:
+  forProvider:
+    region: eu-central-1
+    type: egress
+    fromPort: 0
+    toPort: 0
+    protocol: "-1" # All protocols as a string
+    cidrBlocks:
+    - "0.0.0.0/0"
+    securityGroupIdRef:
+      name: release-q2-2025-workflows-nodegroup-sg
+  providerConfigRef:
+    name: default
+---
+# EKS Cluster
+apiVersion: eks.aws.upbound.io/v1beta2
+kind: Cluster
+metadata:
+  name: release-q2-2025-workflows-cluster
+  annotations:
+    meta.upbound.io/kubeproject: wf-test
+    uptest.upbound.io/timeout: "2400"
+    crossplane.io/external-name: release-q2-2025-workflows-cluster
+  labels:
+    testing.upbound.io/kubeproject: release-q2-2025-workflows
+spec:
+  forProvider:
+    region: eu-central-1
+    roleArnRef:
+      name: release-q2-2025-workflows-cluster-role
+    bootstrapSelfManagedAddons: true
+    vpcConfig:
+      endpointPrivateAccess: true
+      endpointPublicAccess: true
+      publicAccessCidrs:
+      - "62.74.75.203/32"
+      subnetIdRefs:
+      - name: subnet-private-1
+      securityGroupIdRefs:
+      - name: release-q2-2025-workflows-cluster-sg
+    tags:
+      Name: release-q2-2025-workflows-cluster
+      Environment: dev
+    version: "1.32"
+  providerConfigRef:
+    name: default
+---
+# EKS Node Group
+apiVersion: eks.aws.upbound.io/v1beta2
+kind: NodeGroup
+metadata:
+  name: ng-4
+  annotations:
+    meta.upbound.io/kubeproject: release-q2-2025-workflows
+    crossplane.io/external-name: ng-4
+spec:
+  forProvider:
+    clusterNameRef:
+      name: release-q2-2025-workflows-cluster
+    nodeRoleArnRef:
+      name: release-q2-2025-workflows-nodegroup-role
+    subnetIdRefs:
+    - name: subnet-private-1
+    scalingConfig:
+      desiredSize: 2
+      minSize: 2
+      maxSize: 3
+    # diskSize: 80
+    instanceTypes:
+    - m5.xlarge
+    region: eu-central-1
+    # Removed unsupported securityGroupIdRefs
+  providerConfigRef:
+    name: default
+
+# ---
+# apiVersion: eks.aws.upbound.io/v1beta2
+# kind: NodeGroup
+# metadata:
+#   annotations:
+#     crossplane.io/external-name: ng-2
+#     meta.upbound.io/deliberate: conda-dev
+#   name: ng-2
+# spec:
+#   deletionPolicy: Delete
+#   forProvider:
+#     clusterNameRef:
+#       name: katrina-cluster
+#     diskSize: 80
+#     instanceTypes:
+#     - m5.xlarge
+#     nodeRoleArnRef:
+#       name: katrina-nodegroup-role
+#     region: eu-central-1
+#     scalingConfig:
+#       desiredSize: 2
+#       maxSize: 3
+#       minSize: 2
+#     subnetIdRefs:
+#     - name: subnet-private-2
+#     updateConfig:
+#       maxUnavailable: 1
+#   providerConfigRef:
+#     name: default

@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+- ../../base
+
+nameSuffix: -hybrid  # This adds "-hybrid" suffix to all resources if desired
+
+patches:
+- target:
+    group: argoproj.io
+    version: v1alpha1
+    kind: AppProject
+  path: patches/project-patch.json
+- target:
+    group: argoproj.io
+    version: v1alpha1
+    kind: ApplicationSet
+  path: patches/appset-patch.json

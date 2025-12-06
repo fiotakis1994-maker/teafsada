@@ -1,0 +1,41 @@
+---
+# PVC for Azure Files Premium
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: argocd-repo-cache-pvc
+  # namespace: argocd
+spec:
+  accessModes:
+    - ReadWriteMany  # Required for multiple pods to access the volume
+  resources:
+    requests:
+      storage: 10Gi  # Adjust size as needed for your repos
+  storageClassName: azurefile-csi-premium
+---
+# # Optional: Add HorizontalPodAutoscaler for automated scaling
+# apiVersion: autoscaling/v2
+# kind: HorizontalPodAutoscaler
+# metadata:
+#   name: argocd-repo-server
+#   # namespace: argocd
+# spec:
+#   scaleTargetRef:
+#     apiVersion: apps/v1
+#     kind: Deployment
+#     name: argocd-repo-server
+#   minReplicas: 3
+#   maxReplicas: 10
+#   metrics:
+#   - type: Resource
+#     resource:
+#       name: cpu
+#       target:
+#         type: Utilization
+#         averageUtilization: 70
+#   - type: Resource
+#     resource:
+#       name: memory
+#       target:
+#         type: Utilization
+#         averageUtilization: 80

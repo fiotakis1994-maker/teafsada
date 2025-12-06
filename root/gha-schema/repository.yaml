@@ -1,0 +1,109 @@
+apiVersion: repo.github.upbound.io/v1alpha1
+kind: Repository
+metadata:
+  annotations:
+    meta.upbound.io/example-id: repo/v1alpha1/repository
+    crossplane.io/external-name: "release-q2-2025-workflows"
+  labels:
+    testing.upbound.io/example-name: release-q2-2025-workflows
+  name: release-q2-2025-workflows
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    description: My awesome gitops repo
+    name: "release-q2-2025-workflows"
+    visibility: private
+  managementPolicies:
+    - Observe  # Use only Observe if you want to reference without making changes
+---
+apiVersion: repo.github.upbound.io/v1alpha1
+kind: RepositoryWebhook
+metadata:
+  name: release-q2-2025-workflows-gitops-webhook
+spec:
+  forProvider:
+    # Reference the repository we defined earlier
+    repositoryRef:
+      name: release-q2-2025-workflows
+    
+    # List of events to send to webhook - at minimum we need push events
+    events:
+      - "push"
+      - "pull_request"  # Optional, include if you want PR events too
+    
+    # Active state of webhook
+    active: true
+    
+    # Configuration for the webhook
+    configuration:
+      - contentType: "json"
+        insecureSsl: false  # Set to true only if your webhook endpoint uses self-signed certs
+        urlSecretRef:
+          key: url
+          name: gitops-promoter-webhook-url
+          namespace: promoter-system # Match the namespace of your secret
+  
+  providerConfigRef:
+    name: github-default
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: gitops-promoter-webhook-url
+  namespace: promoter-system  # Adjust namespace as needed
+type: Opaque
+stringData:
+  url: "https://promoter-whoo.release-q2-2025-workflows.kubecore.eu"  # Replace with your actual GitOps Promoter ingress URL
+---
+# argocd webhook
+apiVersion: repo.github.upbound.io/v1alpha1
+kind: RepositoryWebhook
+metadata:
+  name: release-q2-2025-workflows-argocd-webhook
+spec:
+  forProvider:
+    repositoryRef:
+      name: release-q2-2025-workflows
+    
+    # Events to trigger the webhook - at minimum we need push events
+    events:
+      - "push"
+      - "pull_request"  # Optional
+    
+    active: true
+    
+    configuration:
+      - contentType: "json"  # IMPORTANT: Must be json for ArgoCD
+        insecureSsl: false
+        # URL to your ArgoCD instance webhook endpoint
+        urlSecretRef:
+          key: url
+          name: argocd-webhook-url
+          namespace: argocd
+        # Optional but recommended: webhook secret
+        secretSecretRef:
+          key: secret
+          name: argocd-webhook-secret
+          namespace: argocd
+  
+  providerConfigRef:
+    name: github-default
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: argocd-webhook-url
+  namespace: argocd
+type: Opaque
+stringData:
+  url: "http://argocd.release-q2-2025-workflows.kubecore.eu/api/webhook"  # Replace with your ArgoCD URL
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: argocd-webhook-secret
+  namespace: argocd
+type: Opaque
+stringData:
+  secret: "1feed82cbc6b9f99ee016cde32de8389"  # Same secret you added to ArgoCD

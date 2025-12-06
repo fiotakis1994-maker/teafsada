@@ -1,0 +1,442 @@
+# Service Account for workflows (if not exists)
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: workflow-executor-sa
+  namespace: gitops-engine
+automountServiceAccountToken: true
+---
+# Service Account for sensor service (if not exists)
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sensor-service-account
+  namespace: gitops-engine
+automountServiceAccountToken: true
+---
+# Enhanced ClusterRole for ApplicationSet management and cross-namespace access
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: preview-workflow-manager
+rules:
+# ArgoCD ApplicationSet permissions
+- apiGroups:
+  - argoproj.io
+  resources:
+  - applicationsets
+  - applications
+  verbs:
+  - get
+  - list
+  - watch
+  - create
+  - update
+  - patch
+  - delete
+# Argo Workflows permissions
+- apiGroups:
+  - argoproj.io
+  resources:
+  - workflows
+  - workflowtemplates
+  - workflowtaskresults
+  - workflowtasksets
+  verbs:
+  - create
+  - get
+  - list
+  - watch
+  - update
+  - patch
+  - delete
+# Core Kubernetes resources
+- apiGroups:
+  - ""
+  resources:
+  - pods
+  - pods/log
+  - pods/exec
+  - services
+  - configmaps
+  - secrets
+  - namespaces
+  - events
+  verbs:
+  - create
+  - get
+  - list
+  - watch
+  - update
+  - patch
+  - delete
+# Networking resources for ingress
+- apiGroups:
+  - networking.k8s.io
+  resources:
+  - ingresses
+  verbs:
+  - create
+  - get
+  - list
+  - watch
+  - update
+  - patch
+  - delete
+---
+# ClusterRoleBinding for workflow service accounts
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: preview-workflow-manager-binding
+subjects:
+- kind: ServiceAccount
+  name: workflow-executor-sa
+  namespace: gitops-engine
+- kind: ServiceAccount
+  name: sensor-service-account
+  namespace: gitops-engine
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: preview-workflow-manager
+---
+# Role in argo-workflows namespace for log access
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: workflow-log-reader
+  namespace: argo-workflows
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - pods
+  - pods/log
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - argoproj.io
+  resources:
+  - workflows
+  verbs:
+  - get
+  - list
+  - watch
+---
+# RoleBinding in argo-workflows namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: workflow-log-reader-binding
+  namespace: argo-workflows
+subjects:
+- kind: ServiceAccount
+  name: workflow-executor-sa
+  namespace: gitops-engine
+- kind: ServiceAccount
+  name: sensor-service-account
+  namespace: gitops-engine
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: workflow-log-reader
+---
+# Role in argocd namespace for ApplicationSet access
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: applicationset-manager
+  namespace: argocd
+rules:
+- apiGroups:
+  - argoproj.io
+  resources:
+  - applicationsets
+  - applications
+  verbs:
+  - get
+  - list
+  - watch
+  - patch
+  - update
+  - create
+  - delete
+---
+# RoleBinding in argocd namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: applicationset-manager-binding
+  namespace: argocd
+subjects:
+- kind: ServiceAccount
+  name: workflow-executor-sa
+  namespace: gitops-engine
+- kind: ServiceAccount
+  name: sensor-service-account
+  namespace: gitops-engine
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: applicationset-manager
+---
+# Enhanced ClusterRole with cross-namespace permissions
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: preview-applicationset-manager-enhanced
+rules:
+# ArgoCD ApplicationSet permissions (cluster-wide)
+- apiGroups:
+  - argoproj.io
+  resources:
+  - applicationsets
+  verbs:
+  - get
+  - list
+  - watch
+  - patch
+  - update
+# ArgoCD Application permissions (for monitoring created applications)
+- apiGroups:
+  - argoproj.io
+  resources:
+  - applications
+  verbs:
+  - get
+  - list
+  - watch
+# Core Kubernetes resources across namespaces
+- apiGroups:
+  - ""
+  resources:
+  - namespaces
+  - configmaps
+  - secrets
+  verbs:
+  - get
+  - list
+  - watch
+# Events for debugging across namespaces
+- apiGroups:
+  - ""
+  resources:
+  - events
+  verbs:
+  - create
+  - get
+  - list
+---
+# ClusterRoleBinding for workflow service accounts
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: preview-applicationset-manager-enhanced-binding
+subjects:
+- kind: ServiceAccount
+  name: workflow-executor-sa
+  namespace: gitops-engine
+- kind: ServiceAccount
+  name: sensor-service-account
+  namespace: gitops-engine
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: preview-applicationset-manager-enhanced
+---
+# Additional Role in argocd namespace (belt and suspenders approach)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: applicationset-updater
+  namespace: argocd
+rules:
+- apiGroups:
+  - argoproj.io
+  resources:
+  - applicationsets
+  - applications
+  verbs:
+  - get
+  - list
+  - watch
+  - patch
+  - update
+---
+# RoleBinding in argocd namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: applicationset-updater-binding
+  namespace: argocd
+subjects:
+- kind: ServiceAccount
+  name: workflow-executor-sa
+  namespace: gitops-engine
+- kind: ServiceAccount
+  name: sensor-service-account
+  namespace: gitops-engine
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: applicationset-updater
+---
+# Additional ClusterRole for ArgoCD ApplicationSet management
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: preview-applicationset-manager
+rules:
+# ArgoCD ApplicationSet permissions
+- apiGroups:
+  - argoproj.io
+  resources:
+  - applicationsets
+  verbs:
+  - get
+  - list
+  - watch
+  - patch
+  - update
+# ArgoCD Application permissions (for monitoring created applications)
+- apiGroups:
+  - argoproj.io
+  resources:
+  - applications
+  verbs:
+  - get
+  - list
+  - watch
+# Additional namespace permissions for cross-namespace operations
+- apiGroups:
+  - ""
+  resources:
+  - namespaces
+  verbs:
+  - get
+  - list
+  - watch
+---
+# ClusterRoleBinding for workflow service accounts
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: preview-applicationset-manager-binding
+subjects:
+- kind: ServiceAccount
+  name: workflow-executor-sa
+  namespace: gitops-engine
+- kind: ServiceAccount
+  name: sensor-service-account
+  namespace: gitops-engine
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: preview-applicationset-manager
+---
+# ConfigMap for workflow configuration
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: preview-workflow-config
+  namespace: gitops-engine
+data:
+  applicationset-name: "kubeapps-preview"
+  applicationset-namespace: "argocd"
+  github-app-id: "990334"
+  github-installation-id: "54584049"
+  base-domain: "release-q2-2025-workflows.kubecore.eu"
+---
+# Secret template for GitHub webhook (if needed for additional security)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: github-webhook-secret
+  namespace: gitops-engine
+  annotations:
+    kubernetes.io/description: "GitHub webhook secret for additional security"
+type: Opaque
+data:
+  # Base64 encoded webhook secret
+  # echo -n "your-webhook-secret" | base64
+  secret: eW91ci13ZWJob29rLXNlY3JldA== # Replace with your actual webhook secret
+---
+# Service Monitor for monitoring workflow execution (optional)
+apiVersion: v1
+kind: Service
+metadata:
+  name: workflow-metrics
+  namespace: gitops-engine
+  labels:
+    app: workflow-metrics
+spec:
+  ports:
+  - name: metrics
+    port: 9090
+    targetPort: 9090
+  selector:
+    app: argo-workflows-server
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: workflow-executor-role
+  namespace: gitops-engine
+rules:
+# ConfigMap permissions for reading GitHub App config and tracking deployments
+- apiGroups: [ "" ]
+  resources: [ "configmaps" ]
+  verbs: [ "get", "list", "watch", "create", "update", "patch" ]
+# Secret permissions for reading GitHub App private key
+- apiGroups: [ "" ]
+  resources: [ "secrets" ]
+  verbs: [ "get", "list" ]
+# Pod permissions for workflow execution
+- apiGroups: [ "" ]
+  resources: [ "pods", "pods/log" ]
+  verbs: [ "get", "list", "watch" ]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: workflow-executor-rolebinding
+  namespace: gitops-engine
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: workflow-executor-role
+subjects:
+- kind: ServiceAccount
+  name: workflow-executor-sa
+  namespace: gitops-engine
+---
+# ClusterRole for ArgoCD operations
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: preview-manager-argocd-role
+rules:
+# ArgoCD ApplicationSet permissions
+- apiGroups: [ "argoproj.io" ]
+  resources: [ "applicationsets" ]
+  verbs: [ "get", "list", "watch", "update", "patch" ]
+# ArgoCD Application permissions (for status monitoring)
+- apiGroups: [ "argoproj.io" ]
+  resources: [ "applications" ]
+  verbs: [ "get", "list", "watch" ]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: preview-manager-argocd-rolebinding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: preview-manager-argocd-role
+subjects:
+- kind: ServiceAccount
+  name: workflow-executor-sa
+  namespace: gitops-engine

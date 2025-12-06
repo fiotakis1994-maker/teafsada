@@ -1,0 +1,41 @@
+[
+    {
+        "_comment": "This patches the providers to point to the proper overlays",
+        "_id": "elements",
+         "op": "replace",
+         "path": "/spec/generators/0/list/elements",
+         "value": [
+            {
+                "name": "rollouts-demo"
+            }
+          ]
+    },
+    {
+        "_comment": "This patches the providers to point to the proper overlays",
+        "_id": "path-dry-source",
+         "op": "replace",
+         "path": "/spec/template/spec/sourceHydrator/drySource/path",
+         "value": "kubeapps/{{name}}/overlays/staging"
+    },
+    {
+        "_comment": "This patches the providers to point to the proper overlays",
+        "_id": "path-synch-source",
+         "op": "replace",
+         "path": "/spec/template/spec/sourceHydrator/syncSource/path",
+         "value": "kubeapps/{{name}}/overlays/staging"
+    },
+    {
+        "_comment": "This patches the providers to point to the proper overlays",
+        "_id": "syncSource-tbranch",
+         "op": "replace",
+         "path": "/spec/template/spec/sourceHydrator/syncSource/targetBranch",
+         "value": "kubenv/kubeapp/{{name}}/staging"
+    },
+    {
+        "_comment": "This patches the providers to point to the proper overlays",
+        "_id": "hydrateTo-tbranch",
+         "op": "replace",
+         "path": "/spec/template/spec/sourceHydrator/hydrateTo/targetBranch",
+         "value": "kubenv/kubeapp/{{name}}/staging-next"
+    }
+]

@@ -1,0 +1,19 @@
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: sys-prod-issuer
+spec:
+  acme:
+    email: fiotakis@novelcore.eu
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: sys-prod-issuer-account-key
+    solvers:
+    - http01:
+        ingress:
+          class: traefik-system
+          ingressTemplate:
+            metadata:
+              annotations:
+                # Adding both annotation and ingressClassName for compatibility
+                kubernetes.io/ingress.class: traefik-system

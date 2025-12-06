@@ -1,0 +1,12 @@
+[
+    {
+        "op": "replace",
+        "path": "/spec/selector/app",
+        "value": "kubeapp-python-rc-demo-staging"
+    },
+    {
+        "op": "replace",
+        "path":  "/metadata/labels/kubenv",
+        "value": "staging"
+    }
+  ]

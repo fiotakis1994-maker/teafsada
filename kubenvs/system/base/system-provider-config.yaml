@@ -1,0 +1,51 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: system-provider-configs
+  namespace: argocd
+  labels:
+    kubecore.eu/kubeproject: release-q2-2025-workflows
+    kubecore.eu/kubenv: base
+    kubecore.eu/part-of: system
+  annotations:
+    argocd.argoproj.io/sync-wave: "2" # Higher sync-wave than the providers to ensure proper sequencing
+spec:
+  generators:
+  - list:
+      elements: [] # This will be populated via patches, just like the providers
+  template:
+    metadata:
+      name: '{{name}}-config'
+      labels:
+        kubecore.eu/kubeproject: release-q2-2025-workflows
+        kubecore.eu/kubenv: base
+        kubecore.eu/part-of: system
+      annotations:
+        argocd.argoproj.io/sync-wave: "2"
+        # resolves to 'base' and 'shared'
+        # https://argo-cd.readthedocs.io/en/latest/operator-manual/high_availability/#manifest-paths-annotation
+        argocd.argoproj.io/manifest-generate-paths: .;../../base
+    spec:
+      project: kubecore-system
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{name}}'
+      sourceHydrator:
+        drySource:
+          repoURL: https://github.com/novelcore/release-q2-2025-workflows.git
+          path: 'kubetools/system/{{name}}-config/overlays/base'
+          targetRevision: 'HEAD'
+        syncSource:
+          targetBranch: kubenv/main
+          path: 'kubetools/system/{{name}}-config/overlays/base'
+        hydrateTo:
+          targetBranch: hydrated/main
+      syncPolicy:
+        syncOptions:
+        - CreateNamespace=true
+        - ServerSideApply=true
+        - ApplyOutOfSyncOnly=true
+        - RespectIgnoreDifferences=true
+        automated:
+          prune: true
+          selfHeal: true

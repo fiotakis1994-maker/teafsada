@@ -1,0 +1,112 @@
+# dev Environment Definition
+apiVersion: repo.github.upbound.io/v1alpha1
+kind: Environment
+metadata:
+  annotations:
+    meta.upbound.io/example-id: repo/v1alpha1/environment
+  labels:
+    app.name: kubeapp-python-rc-demo
+    environment.type: dev
+    testing.upbound.io/example-name: kubeapp-python-rc-demo  # Keep this for compatibility
+  name: kubeapp-python-rc-demo-dev
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    environment: dev  # Just the environment name, not the full external name
+    # Use direct reference to avoid selector resolution issues
+    repositoryRef:
+      name: kubeapp-python-rc-demo
+    deploymentBranchPolicy:
+    - customBranchPolicies: true
+      protectedBranches: false  # Allow any branch for dev
+    preventSelfReview: false    # Allow self-review for dev environments
+    waitTimer: 0               # No wait timer for dev
+    # Optional: Add reviewers if needed for dev approvals
+    # reviewers:
+    # - teams:
+    #   - "your-team-slug"
+    # - users:
+    #   - "username"
+
+---
+# Deployment Policy for dev Environment - Allow all feature branches
+apiVersion: repo.github.upbound.io/v1alpha1
+kind: EnvironmentDeploymentPolicy
+metadata:
+  annotations:
+    meta.upbound.io/example-id: repo/v1alpha1/environmentdeploymentpolicy
+  labels:
+    app.name: kubeapp-python-rc-demo
+    environment.type: dev
+  name: kubeapp-python-rc-demo-dev-policy
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    branchPattern: "dev"  # Allow feature branches
+    environment: dev        # Direct environment name - no references
+    repository: kubeapp-python-rc-demo  # Direct repository name - no references
+
+---
+# Environment Variables for dev
+apiVersion: actions.github.upbound.io/v1alpha1
+kind: EnvironmentVariable
+metadata:
+  annotations:
+    meta.upbound.io/example-id: actions/v1alpha1/environmentvariable
+  labels:
+    app.name: kubeapp-python-rc-demo
+    environment.type: dev
+  name: kubeapp-python-rc-demo-dev-env-var
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    environment: dev  # Direct environment name
+    repository: kubeapp-python-rc-demo  # Direct repository name
+    variableName: ENVIRONMENT_TYPE
+    value: dev
+
+---
+# Environment Variable for Base Domain
+apiVersion: actions.github.upbound.io/v1alpha1
+kind: EnvironmentVariable
+metadata:
+  annotations:
+    meta.upbound.io/example-id: actions/v1alpha1/environmentvariable
+  labels:
+    app.name: kubeapp-python-rc-demo
+    environment.type: dev
+  name: kubeapp-python-rc-demo-dev-domain-var
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    environment: dev  # Direct environment name
+    repository: kubeapp-python-rc-demo  # Direct repository name
+    variableName: BASE_ENVIRONMENT_DOMAIN
+    value: "dev.release-q2-2025-workflows.kubecore.eu"  # Replace with your actual domain
+
+---
+# Optional: Environment Secrets (if needed)
+# apiVersion: actions.github.upbound.io/v1alpha1
+# kind: EnvironmentSecret
+# metadata:
+#   annotations:
+#     meta.upbound.io/example-id: actions/v1alpha1/environmentsecret
+#   labels:
+#     app.name: kubeapp-python-rc-demo
+#     environment.type: dev
+#   name: kubeapp-python-rc-demo-dev-secret
+# spec:
+#   providerConfigRef:
+#     name: github-default
+#   forProvider:
+#     environment: dev  # Direct environment name
+#     repository: kubeapp-python-rc-demo  # Direct repository name
+#     secretName: dev_SECRET
+#     plaintextValueSecretRef:
+#       key: dev-secret-value
+#       name: dev-secrets
+#       namespace: upbound-system

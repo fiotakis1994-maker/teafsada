@@ -1,0 +1,26 @@
+## source : https://marketplace.upbound.io/providers/coopnorge/provider-github/v0.13.0/resources/repo.github.upbound.io/Repository/v1alpha1
+apiVersion: repo.github.upbound.io/v1alpha1
+kind: Repository
+metadata:
+  annotations:
+    meta.upbound.io/example-id: repo/v1alpha1/repository
+    crossplane.io/external-name: "kubeapp-python-rc-demo"
+  labels:
+    testing.upbound.io/example-name: kubeapp-python-rc-demo
+  name: kubeapp-python-rc-demo
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    description: My awesome codebase
+    name: "kubeapp-python-rc-demo"
+    hasIssues: true
+    hasProjects: true
+  managementPolicies:
+    - Observe  # Use only Observe if you want to reference without making changes
+    # template:
+    # - includeAllBranches: true
+    #   owner: novelcore
+    #   repository: kubeapp-python-rc
+    # visibility: private
+

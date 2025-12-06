@@ -1,0 +1,41 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  annotations:
+    argocd-autopilot.argoproj-labs.io/default-dest-server: https://kubernetes.default.svc
+    argocd.argoproj.io/sync-options: PruneLast=true
+    argocd.argoproj.io/sync-wave: "-1"
+  creationTimestamp: null
+  name: kubecore-sys
+  namespace: argocd
+spec:
+  clusterResourceBlacklist:
+  - group: cilium.io
+    kind: CiliumIdentity
+  clusterResourceWhitelist:
+  - group: '*'
+    kind: '*'
+  description: kubecore project for system apps
+  destinations:
+  - namespace: '*'
+    server: '*'
+  namespaceResourceWhitelist:
+  - group: '*'
+    kind: '*'
+  sourceRepos:
+  - 'https://github.com/novelcore/dummy-ops.git'
+status: {}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kubecore
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repository
+    # app.kubernetes.io/managed-by: kubecore
+stringData:
+  type: git
+  url: https://github.com/novelcore/dummy-ops.git
+  enableLfs: "true" # Enable git-lfs for this repository. Defaults to "false"
+---

@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: testing-api
+  labels:
+    app: testing-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: testing-api
+  template:
+    metadata:
+      labels:
+        app: testing-api
+    spec:
+      containers:
+      - name: testing-api
+        image: novelcore.azurecr.io/kubecore/kubecore-testing-api:f7857d2
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+      imagePullSecrets:
+      - name: registry-credentials

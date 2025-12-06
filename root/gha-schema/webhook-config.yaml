@@ -1,0 +1,22 @@
+apiVersion: repo.github.upbound.io/v1alpha1
+kind: RepositoryWebhook
+metadata:
+  name: demo-project-webhook
+spec:
+  forProvider:
+    active: true
+    configuration:
+    - contentType: json
+      insecureSsl: false
+      urlSecretRef:
+        key: url
+        name: webhook-url-secret
+        namespace: default
+    events:
+    - pull_request
+    repository: demo-project
+    # Reference the existing repository resource by name
+    repositoryRef:
+      name: demo-project
+  providerConfigRef:
+    name: github-default

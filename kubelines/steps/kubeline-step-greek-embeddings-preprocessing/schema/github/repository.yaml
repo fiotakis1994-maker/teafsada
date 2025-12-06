@@ -1,0 +1,26 @@
+## source : https://marketplace.upbound.io/providers/coopnorge/provider-github/v0.13.0/resources/repo.github.upbound.io/Repository/v1alpha1
+apiVersion: repo.github.upbound.io/v1alpha1
+kind: Repository
+metadata:
+  annotations:
+    meta.upbound.io/example-id: repo/v1alpha1/repository
+    crossplane.io/external-name: "kubeline-step-greek-embeddings-preprocessing"
+  labels:
+    testing.upbound.io/example-name: kubeline-step-greek-embeddings-preprocessing
+  name: kubeline-step-greek-embeddings-preprocessing
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    description: My awesome codebase
+    name: "kubeline-step-greek-embeddings-preprocessing"
+    hasIssues: true
+    hasProjects: true
+  # managementPolicies:
+  #   - Observe  # Use only Observe if you want to reference without making changes
+    template:
+    - includeAllBranches: false
+      owner: novelcore
+      repository: kubeapp-python-rc-demo
+    visibility: private
+

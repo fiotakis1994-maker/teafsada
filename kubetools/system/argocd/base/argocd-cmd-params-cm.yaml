@@ -1,0 +1,10 @@
+apiVersion: v1
+data:
+  hydrator.enabled: 'true'
+  reposerver.grpc.max.size: '20'
+  reposerver.parallelism.limit: '5'
+  reposerver.repo.cache.expiration: '3h'
+kind: ConfigMap
+metadata:
+  name: argocd-cmd-params-cm
+

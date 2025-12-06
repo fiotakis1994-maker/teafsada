@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+- ../../base
+
+patches:
+- path: controller-patch.json
+  target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: argo-workflows-workflow-controller
+- path: server-patch.json
+  target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: argo-workflows-server

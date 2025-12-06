@@ -1,0 +1,21 @@
+apiVersion: promoter.argoproj.io/v1alpha1
+kind: ScmProvider
+metadata:
+  name: gh-novelcore
+spec:
+  secretRef:
+    name: promoter-secret
+  github:
+    appID: 990334
+    installationID: 54584049
+---
+apiVersion: promoter.argoproj.io/v1alpha1
+kind: GitRepository
+metadata:
+  name: release-q2-2025-workflows
+spec:
+  github:
+    name: release-q2-2025-workflows
+    owner: novelcore
+  scmProviderRef:
+    name: gh-novelcore # The secret that contains the GitHub App configuration

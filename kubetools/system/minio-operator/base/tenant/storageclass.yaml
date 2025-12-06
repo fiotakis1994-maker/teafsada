@@ -1,0 +1,13 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: minio-storage-class
+  # annotations:
+  #   storageclass.kubernetes.io/is-default-class: "true"  # Optional: makes this the default StorageClass
+provisioner: ebs.csi.eks.amazonaws.com
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true  # Enables volume expansion
+reclaimPolicy: Delete  # or Retain based on your needs
+parameters:
+  type: gp3
+  encrypted: "true"  # Recommended for security

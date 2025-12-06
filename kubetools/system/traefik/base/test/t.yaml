@@ -1,0 +1,7 @@
+apiVersion: azure.upbound.io/v1beta1
+kind: Application
+metadata:
+  name: cert-manager-dns01
+spec:
+  forProvider:
+    displayName: cert-manager-dns01

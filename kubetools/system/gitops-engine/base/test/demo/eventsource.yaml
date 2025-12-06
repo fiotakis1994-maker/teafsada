@@ -1,0 +1,53 @@
+apiVersion: argoproj.io/v1alpha1
+kind: EventSource
+metadata:
+  name: github-webhook-wildcard
+  # namespace: argo-events
+spec:
+  service:
+    ports:
+      - port: 12000
+        targetPort: 12000
+  github:
+    release-q2-2025-workflows-pr:
+      webhook:
+        # Use just '/' to catch any path
+        endpoint: "/"
+        method: POST
+        port: "12000"
+      events:
+        - pull_request
+        # - ping  # Support ping events
+      active: true
+      contentType: json
+      repositories:
+        - owner: novelcore
+          names:
+            - release-q2-2025-workflows
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: github-webhook-ingress
+  # namespace: argo-events
+  annotations:
+    cert-manager.io/cluster-issuer: "sys-prod-issuer"
+spec:
+  ingressClassName: traefik-system
+  rules:
+  - host: webhooks.gitops-engine.release-q2-2025-workflows.kubecore.eu
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            # This should match your actual service name from 'kubectl get svc' command
+            name: github-webhook-wildcard-eventsource-svc
+            port:
+              number: 12000
+  tls:
+  - hosts:
+    - webhooks.gitops-engine.release-q2-2025-workflows.kubecore.eu
+    secretName: webhooks.gitops-engine.release-q2-2025-workflows.kubecore.eu
+---

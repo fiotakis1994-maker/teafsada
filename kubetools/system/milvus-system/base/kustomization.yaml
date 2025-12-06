@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+helmCharts:
+- name: milvus-operator
+  releaseName: milvus-operator
+  version: 1.2.5 
+  repo: https://zilliztech.github.io/milvus-operator/
+  valuesFile: values.yaml
+  namespace: milvus-system

@@ -1,0 +1,13 @@
+installCRDs: true
+serviceAccount:
+  # Specifies whether a service account should be created
+  create: true
+# When this flag is enabled, secrets will be automatically removed when the certificate resource is deleted
+enableCertificateOwnerRef: false      
+prometheus:
+  enabled: false
+  servicemonitor:
+    enabled: false
+global:
+  leaderElection:
+    namespace: cert-manager

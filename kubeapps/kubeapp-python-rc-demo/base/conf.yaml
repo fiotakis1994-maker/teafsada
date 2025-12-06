@@ -1,0 +1,40 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kubeapp-python-rc-demo-config
+  annotations:
+    # Argocd synch wave
+    argocd.argoproj.io/sync-wave: "0"
+  # common labels
+  labels:
+    kubeapp: kubeapp-python-rc-demo
+    kubenv: base
+data:
+  APP_NAME: "deliberate-dashboard-api"
+  EXPOSE_PORT: "8000"
+  OTLP_GRPC_ENDPOINT: "http://tempo.observability.svc.cluster.local:4317"
+  ZITADEL_DOMAIN: "https://zitadel.kubecore.novelcore.org"
+  ZITADEL_TOKEN_URL: "https://zitadel.kubecore.novelcore.org/oauth/v2/token"
+  ZITADEL_AUTH_URL: "https://zitadel.kubecore.novelcore.org/oauth/v2/authorize"
+  ZITADEL_JWK_URL: "https://zitadel.kubecore.novelcore.org/oauth/v2/keys"
+  ZITADEL_REVOKE_URL: "https://zitadel.kubecore.novelcore.org/oauth/v2/revoke"
+  ZITADEL_INTROSPECTION_URL: "https://zitadel.kubecore.novelcore.org/oauth/v2/introspect"
+  ORGANIZATION_ID: "255183064395677931"
+  HTTP_CLIENT_URL: "zitadel.kubecore.novelcore.org"
+  HTTP_CLIENT_KEYS_ENDPOINT: "/oauth/v2/keys"
+  HTTP_CLIENT_TOKEN: "/oauth/v2/token"
+  PG_HUNDLER_HOST: "deliberate-pg-handler-svc-dev.kubeapps.svc.cluster.local"
+  PG_HUNDLER_PORT: "8080"
+  HYBRID_SEARCH_HOST: "deliberate-hybrid-search-engine-api-svc-dev.kubeapps.svc.cluster.local"
+  HYBRID_SEARCH_PORT: "8000"
+  MINIO_BUCKET_NAME: "deliberate-images"
+  MINIO_USERNAME: "mlagent"
+  MINIO_PASSWORD: "deliberate@ml"
+  MINIO_URL: "https://minio.dev.deliberate.v2.novelcore.org"
+  MINIO_ENDPOINT: "minio.api.dev.deliberate.v2.novelcore.org/"
+  CORS_ORIGINS_REGEX: "https://.*.deliberate.v2.novelcore.org"
+  CORS_ORIGINS: "https://deliberate.app.dev.deliberate.v2.novelcore.org,https://app.dev.deliberate.coda.novelcore.org,http://localhost:3000,https://deliberate.kubecore.eu-dev.novelcore.org"
+  NOVU_URL: "https://novu-api.deliberate.v2.novelcore.org/"
+  NOVU_API_KEY: "d07ad51739b103e50cfc6276a492686d"
+  APP_DOMAIN: "deliberate.app.dev.deliberate.v2.novelcore.org"
+  

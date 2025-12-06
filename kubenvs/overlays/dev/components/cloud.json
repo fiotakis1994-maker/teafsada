@@ -1,0 +1,9 @@
+[
+    {
+        "_id": "label-kubenv-appset",
+        "_comment": "This patches the argo project labels that define the ownership",
+        "op": "add",
+        "path": "/metadata/labels/kubecore.eu~1kubenv-cloud",
+        "value": "azure"
+    }
+]

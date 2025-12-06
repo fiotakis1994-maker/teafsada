@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kubeline-step-greek-embeddings-chunking-config
+  annotations:
+    # Argocd synch wave
+    argocd.argoproj.io/sync-wave: "0"
+  # common labels
+  labels:
+    kubenv: base
+data:
+  APP_NAME: "kubeline-step-greek-embeddings-chunking"
+  OTLP_GRPC_ENDPOINT: "http://tempo.observability.svc.cluster.local:4317"
+
+  MINIO_ENDPOINT: "minio.release-q2-2025-workflows.kubecore.eu"
+  MINIO_USERNAME: "console"
+  MINIO_PASSWORD: "console123"
+  MINIO_BUCKET_NAME: "greekcorpora"
+  MINIO_FOLDER_PATH: "raw"
+  PREPROCESSING_TASK: "chunking"
+  PREPROCESSING_SOURCE: "minio"
+  PREPROCESSING_DATADIR: "Data/cleaning"
+  PREPROCESSING_WORKDIR: "Data/chunking"

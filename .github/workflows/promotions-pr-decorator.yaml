@@ -1,0 +1,244 @@
+name: Enhance Promotion PR
+
+on:
+  pull_request:
+    types: [opened, edited]
+    branches:
+      - 'kubenv/**' # Adjust to match your environment branches pattern
+
+permissions:
+  pull-requests: write
+  contents: read
+
+jobs:
+  enhance-pr:
+    name: Enhance Promotion PR
+    runs-on: ubuntu-latest
+    # Only run on PRs created by the promotion bot
+    if: contains(github.event.pull_request.title, 'Promote')
+    steps:
+        - name: Checkout code
+          uses: actions/checkout@v4
+          with:
+            fetch-depth: 0
+
+        - name: Generate token
+          id: create_token
+          uses: tibdex/github-app-token@v2
+          with:
+            app_id: ${{ secrets.GH_APP_ID }}
+            private_key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+
+        - name: Get PR info and enhance description
+          uses: actions/github-script@v7
+          with:
+            github-token: ${{ steps.create_token.outputs.token }}
+            script: |
+                const owner = context.repo.owner;
+                const repo = context.repo.repo;
+                const pr_number = context.issue.number;
+                
+                // Fetch the current PR data
+                const { data: pullRequest } = await github.rest.pulls.get({
+                owner,
+                repo,
+                pull_number: pr_number
+                });
+                
+                // Get the original description
+                let description = pullRequest.body || '';
+                
+                // Replace placeholders with actual values (using [[]] format)
+                description = description.replace(/\[\[OWNER\]\]/g, owner);
+                description = description.replace(/\[\[REPO\]\]/g, repo);
+                
+                // Add more information to the PR
+                
+                // Get the list of changed files
+                const { data: files } = await github.rest.pulls.listFiles({
+                owner,
+                repo,
+                pull_number: pr_number
+                });
+                
+                // Get commit info
+                const { data: commits } = await github.rest.pulls.listCommits({
+                owner,
+                repo,
+                pull_number: pr_number
+                });
+                
+                // Extract information from branch names
+                const targetBranch = pullRequest.base.ref;
+                const sourceBranch = pullRequest.head.ref;
+                
+                // Extract environment name from branch if possible
+                let environment = '';
+                const envMatch = targetBranch.match(/kubenv\/[\w-]+\/[\w-]+\/([\w-]+)/);
+                if (envMatch && envMatch[1]) {
+                environment = envMatch[1];
+                }
+                
+                // Get the application name if possible
+                let application = '';
+                const appMatch = targetBranch.match(/kubenv\/[\w-]+\/([\w-]+)/);
+                if (appMatch && appMatch[1]) {
+                application = appMatch[1];
+                }
+                
+                // Create a summary of file changes
+                let changedFiles = '';
+                if (files.length > 0) {
+                changedFiles = `\n\n## 📁 Files Changed (${files.length})\n`;
+                
+                // Group files by directory
+                const filesByDir = {};
+                files.forEach(file => {
+                    const path = file.filename;
+                    const dir = path.split('/').slice(0, -1).join('/') || '.';
+                    
+                    if (!filesByDir[dir]) {
+                    filesByDir[dir] = [];
+                    }
+                    filesByDir[dir].push({
+                    name: path.split('/').pop(),
+                    status: file.status,
+                    path: path
+                    });
+                });
+                
+                // List files by directory
+                Object.keys(filesByDir).sort().forEach(dir => {
+                    changedFiles += `\n### ${dir}/\n`;
+                    filesByDir[dir].forEach(file => {
+                    const statusEmoji = file.status === 'added' ? '✨' : 
+                                        file.status === 'modified' ? '📝' : 
+                                        file.status === 'removed' ? '🗑️' : '📄';
+                    changedFiles += `${statusEmoji} [${file.name}](https://github.com/${owner}/${repo}/blob/${pullRequest.head.sha}/${file.path})\n`;
+                    });
+                });
+                }
+                
+                // Create deployment info section
+                let deploymentInfo = '';
+                if (environment && application) {
+                deploymentInfo = `\n\n## 🚀 Deployment Info
+                * **Application**: ${application}
+                * **Environment**: ${environment}
+                * **Created by**: Promotion Controller
+                * **Created at**: ${new Date().toISOString()}`;
+                }
+                
+                // Extract JIRA tickets from PR title or branch names if present
+                const jiraTickets = new Set();
+                const jiraRegex = /[A-Z]+-\d+/g;
+                
+                // Check PR title
+                const titleMatches = pullRequest.title.match(jiraRegex);
+                if (titleMatches) {
+                titleMatches.forEach(ticket => jiraTickets.add(ticket));
+                }
+                
+                // Check branch names
+                const sourceBranchMatches = sourceBranch.match(jiraRegex);
+                if (sourceBranchMatches) {
+                sourceBranchMatches.forEach(ticket => jiraTickets.add(ticket));
+                }
+                
+                // Add JIRA tickets section if found
+                let jiraSection = '';
+                if (jiraTickets.size > 0) {
+                jiraSection = '\n\n## 🎫 Related Tickets\n';
+                Array.from(jiraTickets).forEach(ticket => {
+                    jiraSection += `* [${ticket}](https://your-jira-instance.atlassian.net/browse/${ticket})\n`;
+                });
+                }
+                
+                // Add sections to the description if they don't already exist
+                if (!description.includes('## 📁 Files Changed')) {
+                description += changedFiles;
+                }
+                
+                if (!description.includes('## 🚀 Deployment Info') && deploymentInfo) {
+                description += deploymentInfo;
+                }
+                
+                if (jiraTickets.size > 0 && !description.includes('## 🎫 Related Tickets')) {
+                description += jiraSection;
+                }
+                
+                // Add a PR link section if it doesn't exist
+                if (!description.includes('## 🔗 PR Links')) {
+                description += `\n\n## 🔗 PR Links
+                * [View PR #${pr_number}](https://github.com/${owner}/${repo}/pull/${pr_number})
+                * [CI Runs](https://github.com/${owner}/${repo}/actions?query=event%3Apull_request+is%3Arunning+branch%3A${encodeURIComponent(sourceBranch)})`;
+                }
+                
+                // Update the PR description
+                await github.rest.pulls.update({
+                owner,
+                repo,
+                pull_number: pr_number,
+                body: description
+                });
+                
+                console.log('PR description enhanced with additional information');
+                
+                // Add labels to the PR
+                const labels = [];
+                
+                // Add environment-specific label
+                if (environment) {
+                labels.push(`env:${environment}`);
+                }
+                
+                // Add application-specific label
+                if (application) {
+                labels.push(`app:${application}`);
+                }
+                
+                // Add promotion label
+                labels.push('type:promotion');
+                
+                if (labels.length > 0) {
+                await github.rest.issues.addLabels({
+                    owner,
+                    repo,
+                    issue_number: pr_number,
+                    labels: labels
+                });
+                }
+                
+                // Optionally add a comment to indicate the enhancement was done
+                await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: pr_number,
+                body: `🤖 I've enhanced this promotion PR with additional metadata, links, and labels.`
+                });
+                
+                // Assign reviewers if needed
+                if (application) {
+                try {
+                    await github.rest.pulls.requestReviewers({
+                    owner,
+                    repo,
+                    pull_number: pr_number,
+                    team_reviewers: [`${application}-ops`]
+                    });
+                    console.log(`Requested review from ${application}-ops team`);
+                } catch (error) {
+                    console.log(`Could not request review from ${application}-ops team: ${error.message}`);
+                    // If team doesn't exist, try to assign default reviewers
+                    try {
+                    await github.rest.pulls.requestReviewers({
+                        owner,
+                        repo,
+                        pull_number: pr_number,
+                        team_reviewers: ['platform-team']
+                    });
+                    } catch (fallbackError) {
+                    console.log(`Could not assign fallback reviewers: ${fallbackError.message}`);
+                    }
+                }
+                }

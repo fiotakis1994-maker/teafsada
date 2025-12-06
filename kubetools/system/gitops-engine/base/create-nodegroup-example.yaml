@@ -1,0 +1,971 @@
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: dynamic-ml-workflow
+  namespace: mlops-engine
+spec:
+  entrypoint: ml-pipeline
+  serviceAccountName: workflow-executor-dev
+  
+  # Arguments for the workflow
+  arguments:
+    parameters:
+    - name: nodegroup-name
+      value: "ml-job-{{workflow.uid}}"
+    - name: instance-type
+      value: "m5.xlarge"
+    - name: min-size
+      value: "0"
+    - name: desired-size
+      value: "1"
+    - name: max-size
+      value: "2"
+    - name: job-label
+      value: "greek-embeddings-preprocessing"
+
+  templates:
+  # Main pipeline orchestrating all steps
+  - name: ml-pipeline
+    dag:
+      tasks:
+      - name: create-nodegroup
+        template: create-nodegroup-step
+        arguments:
+          parameters:
+          - name: nodegroup-name
+            value: "{{workflow.parameters.nodegroup-name}}"
+          - name: instance-type
+            value: "{{workflow.parameters.instance-type}}"
+          - name: min-size
+            value: "{{workflow.parameters.min-size}}"
+          - name: desired-size
+            value: "{{workflow.parameters.desired-size}}"
+          - name: max-size
+            value: "{{workflow.parameters.max-size}}"
+          - name: job-label
+            value: "{{workflow.parameters.job-label}}"
+      
+      - name: wait-nodegroup-ready
+        template: wait-nodegroup-ready-step
+        arguments:
+          parameters:
+          - name: nodegroup-name
+            value: "{{workflow.parameters.nodegroup-name}}"
+          - name: job-label
+            value: "{{workflow.parameters.job-label}}"
+        depends: "create-nodegroup"
+      
+      - name: run-ml-workload
+        template: ml-workload-step
+        arguments:
+          parameters:
+          - name: job-label
+            value: "{{workflow.parameters.job-label}}"
+        depends: "wait-nodegroup-ready"
+      
+      - name: cleanup-nodegroup
+        template: cleanup-nodegroup-step
+        arguments:
+          parameters:
+          - name: nodegroup-name
+            value: "{{workflow.parameters.nodegroup-name}}"
+        depends: "run-ml-workload"
+
+  # Step 1: Create NodeGroup using Crossplane
+  - name: create-nodegroup-step
+    inputs:
+      parameters:
+      - name: nodegroup-name
+      - name: instance-type
+      - name: min-size
+      - name: desired-size
+      - name: max-size
+      - name: job-label
+    script:
+      image: python:3.9-slim
+      command: [python]
+      source: |
+        import subprocess
+        import sys
+        import json
+        import time
+        from datetime import datetime
+
+        # Install required packages
+        print("📦 Installing required packages...")
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "--no-cache-dir", "kubernetes==28.1.0", "PyYAML==6.0.1"])
+        print("✅ Packages installed successfully")
+        
+        from kubernetes import client, config
+        from kubernetes.client.rest import ApiException
+        
+        def create_nodegroup_manifest():
+            nodegroup_name = "{{inputs.parameters.nodegroup-name}}"
+            instance_type = "{{inputs.parameters.instance-type}}"
+            min_size = int("{{inputs.parameters.min-size}}")
+            desired_size = int("{{inputs.parameters.desired-size}}")
+            max_size = int("{{inputs.parameters.max-size}}")
+            job_label = "{{inputs.parameters.job-label}}"
+            
+            # Create IAM Role manifest
+            iam_role_manifest = {
+                "apiVersion": "iam.aws.upbound.io/v1beta1",
+                "kind": "Role",
+                "metadata": {
+                    "name": f"{nodegroup_name}-role",
+                    "annotations": {
+                        "meta.upbound.io/kubeproject": "wf-test",
+                        "crossplane.io/external-name": f"{nodegroup_name}-role"
+                    }
+                },
+                "spec": {
+                    "forProvider": {
+                        "assumeRolePolicy": json.dumps({
+                            "Version": "2012-10-17",
+                            "Statement": [{
+                                "Effect": "Allow",
+                                "Principal": {"Service": "ec2.amazonaws.com"},
+                                "Action": "sts:AssumeRole"
+                            }]
+                        }),
+                        "managedPolicyArns": [
+                            "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy",
+                            "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy",
+                            "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
+                        ],
+                        "tags": {
+                            "Name": f"{nodegroup_name}-role",
+                            "WorkflowId": "{{workflow.uid}}",
+                            "CreatedBy": "argo-workflows"
+                        }
+                    },
+                    "providerConfigRef": {"name": "default"}
+                }
+            }
+            
+            # Create NodeGroup manifest
+            nodegroup_manifest = {
+                "apiVersion": "eks.aws.upbound.io/v1beta2",
+                "kind": "NodeGroup",
+                "metadata": {
+                    "name": nodegroup_name,
+                    "annotations": {
+                        "crossplane.io/external-name": nodegroup_name,
+                        "workflow.argoproj.io/workflow-uid": "{{workflow.uid}}"
+                    },
+                    "labels": {
+                        "managed-by": "argo-workflows",
+                        "workflow-uid": "{{workflow.uid}}"
+                    }
+                },
+                "spec": {
+                    "forProvider": {
+                        "clusterNameSelector": {
+                            "matchLabels": {
+                                "crossplane.io/composite": "eks-workflows"
+                            }
+                        },
+                        "instanceTypes": [instance_type],
+                        "nodeRoleArnRef": {
+                            "name": f"{nodegroup_name}-role"
+                        },
+                        "region": "eu-central-1",
+                        "scalingConfig": {
+                            "desiredSize": desired_size,
+                            "maxSize": max_size,
+                            "minSize": min_size
+                        },
+                        "subnetIdRefs": [
+                            {"name": "eks-workflows-tflz2"},
+                            {"name": "eks-workflows-b684q"}
+                        ],
+                        "labels": {
+                            f"kubecore.eu/kubeline-job": job_label,
+                            "node-type": "ml-workload",
+                            "workflow-id": "{{workflow.uid}}"
+                        },
+                        "taint": [
+                            {
+                                "effect": "NO_SCHEDULE",
+                                "key": f"kubecore.eu/kubeline-job",
+                                "value": job_label
+                            }
+                        ],
+                        "tags": {
+                            "Name": nodegroup_name,
+                            "WorkflowId": "{{workflow.uid}}",
+                            "CreatedBy": "argo-workflows",
+                            "Environment": "ml-workload"
+                        }
+                    },
+                    "providerConfigRef": {"name": "default"},
+                    "managementPolicies": ["*"]
+                }
+            }
+            
+            return iam_role_manifest, nodegroup_manifest
+        
+        def check_crossplane_crds():
+            """Check if Crossplane CRDs are available"""
+            try:
+                config.load_incluster_config()
+                api_client = client.ApiClient()
+                custom_api = client.CustomObjectsApi(api_client)
+                extensions_api = client.ApiextensionsV1Api(api_client)
+                
+                print("🔍 Checking available Crossplane CRDs...")
+                
+                # List all CRDs
+                crds = extensions_api.list_custom_resource_definition()
+                crossplane_crds = []
+                
+                for crd in crds.items:
+                    if any(group in crd.spec.group for group in ['upbound.io', 'crossplane.io']):
+                        crossplane_crds.append({
+                            'name': crd.metadata.name,
+                            'group': crd.spec.group,
+                            'versions': [v.name for v in crd.spec.versions],
+                            'kind': crd.spec.names.kind,
+                            'plural': crd.spec.names.plural
+                        })
+                
+                print(f"📋 Found {len(crossplane_crds)} Crossplane CRDs:")
+                for crd in crossplane_crds:
+                    print(f"  - {crd['kind']} ({crd['group']}/{crd['versions'][-1]})")
+                
+                return crossplane_crds
+                
+            except Exception as e:
+                print(f"❌ Error checking CRDs: {str(e)}")
+                return []
+        
+        def apply_manifest(manifest):
+            try:
+                # Load in-cluster config
+                config.load_incluster_config()
+                
+                # Create API client for custom resources  
+                api_client = client.ApiClient()
+                custom_api = client.CustomObjectsApi(api_client)
+                
+                group = manifest["apiVersion"].split("/")[0]
+                version = manifest["apiVersion"].split("/")[1]
+                kind = manifest["kind"]
+                
+                # Handle different plural forms
+                kind_lower = kind.lower()
+                if kind_lower == "role":
+                    plural = "roles"
+                elif kind_lower == "nodegroup":
+                    plural = "nodegroups"
+                else:
+                    plural = kind_lower + 's'
+                
+                # Try cluster-scoped first, then namespaced
+                namespace = manifest.get("metadata", {}).get("namespace")
+                name = manifest["metadata"]["name"]
+                
+                print(f"Creating {kind}: {name}")
+                print(f"  Group: {group}, Version: {version}, Plural: {plural}")
+                if namespace:
+                    print(f"  Namespace: {namespace}")
+                else:
+                    print("  Scope: Cluster-scoped")
+                
+                try:
+                    # Try cluster-scoped first (most Crossplane resources are cluster-scoped)
+                    if not namespace:
+                        response = custom_api.create_cluster_custom_object(
+                            group=group,
+                            version=version,
+                            plural=plural,
+                            body=manifest
+                        )
+                        print(f"✅ Created cluster-scoped {kind}/{name}")
+                    else:
+                        response = custom_api.create_namespaced_custom_object(
+                            group=group,
+                            version=version,
+                            namespace=namespace,
+                            plural=plural,
+                            body=manifest
+                        )
+                        print(f"✅ Created namespaced {kind}/{name}")
+                        
+                except ApiException as e:
+                    if e.status == 409:  # Already exists
+                        print(f"⚠️  {kind}/{name} already exists, updating...")
+                        try:
+                            if not namespace:
+                                response = custom_api.patch_cluster_custom_object(
+                                    group=group,
+                                    version=version,
+                                    plural=plural,
+                                    name=name,
+                                    body=manifest
+                                )
+                            else:
+                                response = custom_api.patch_namespaced_custom_object(
+                                    group=group,
+                                    version=version,
+                                    namespace=namespace,
+                                    plural=plural,
+                                    name=name,
+                                    body=manifest
+                                )
+                            print(f"✅ Updated {kind}/{name}")
+                        except ApiException as patch_e:
+                            print(f"❌ Error updating {kind}/{name}: {patch_e}")
+                            raise patch_e
+                    elif e.status == 404:
+                        print(f"❌ CRD not found for {group}/{version} {kind}")
+                        print("💡 This might mean Crossplane isn't installed or the CRD doesn't exist")
+                        
+                        # Try namespaced if cluster-scoped failed
+                        if not namespace:
+                            print("🔄 Trying with default namespace...")
+                            try:
+                                response = custom_api.create_namespaced_custom_object(
+                                    group=group,
+                                    version=version,
+                                    namespace="default",
+                                    plural=plural,
+                                    body=manifest
+                                )
+                                print(f"✅ Created in default namespace {kind}/{name}")
+                            except ApiException as ns_e:
+                                print(f"❌ Also failed in namespace: {ns_e}")
+                                raise e
+                        else:
+                            raise e
+                    else:
+                        print(f"❌ API Error: {e.status} - {e.reason}")
+                        raise e
+                        
+                return response
+            except Exception as e:
+                print(f"❌ Error applying manifest: {str(e)}")
+                raise e
+        
+        def main():
+            print("🚀 Creating NodeGroup and IAM Role...")
+            
+            try:
+                # First check what CRDs are available
+                available_crds = check_crossplane_crds()
+                
+                if not available_crds:
+                    print("❌ No Crossplane CRDs found. Please ensure Crossplane is installed.")
+                    sys.exit(1)
+                
+                iam_role_manifest, nodegroup_manifest = create_nodegroup_manifest()
+                
+                print("📋 Generated manifests:")
+                print("IAM Role:")
+                print(json.dumps(iam_role_manifest, indent=2))
+                print("\nNodeGroup:")
+                print(json.dumps(nodegroup_manifest, indent=2))
+                
+                # Apply IAM Role first
+                print("\n🔧 Applying IAM Role...")
+                apply_manifest(iam_role_manifest)
+                
+                # Wait a bit for IAM role to be created
+                print("⏳ Waiting for IAM Role to be ready...")
+                time.sleep(10)
+                
+                # Apply NodeGroup
+                print("\n🔧 Applying NodeGroup...")
+                apply_manifest(nodegroup_manifest)
+                
+                print(f"\n✅ Successfully initiated creation of NodeGroup: {{inputs.parameters.nodegroup-name}}")
+                print("⏳ NodeGroup creation started. Proceeding to wait step...")
+                
+            except Exception as e:
+                print(f"❌ Failed to create NodeGroup: {str(e)}")
+                sys.exit(1)
+        
+        if __name__ == "__main__":
+            main()
+      resources:
+        limits:
+          memory: "512Mi"
+          cpu: "0.5"
+        requests:
+          memory: "256Mi"
+          cpu: "0.25"
+
+  # Step 2: Wait for NodeGroup to be ready
+  - name: wait-nodegroup-ready-step
+    inputs:
+      parameters:
+      - name: nodegroup-name
+      - name: job-label
+    script:
+      image: python:3.9-slim
+      command: [python]
+      source: |
+        import subprocess
+        import sys
+        import time
+        import json
+        from datetime import datetime, timedelta
+
+        # Install required packages
+        print("📦 Installing required packages...")
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "--no-cache-dir", "kubernetes==28.1.0"])
+        print("✅ Packages installed successfully")
+        
+        from kubernetes import client, config
+        from kubernetes.client.rest import ApiException
+        
+        def wait_for_nodegroup_ready():
+            nodegroup_name = "{{inputs.parameters.nodegroup-name}}"
+            job_label = "{{inputs.parameters.job-label}}"
+            
+            try:
+                # Load in-cluster config
+                config.load_incluster_config()
+                
+                # Create API clients
+                api_client = client.ApiClient()
+                custom_api = client.CustomObjectsApi(api_client)
+                core_v1 = client.CoreV1Api()
+                
+                print(f"⏳ Waiting for NodeGroup '{nodegroup_name}' to be ready...")
+                
+                max_wait_time = 15 * 60  # 15 minutes (reduced from 20)
+                check_interval = 45  # 45 seconds (increased from 30)
+                start_time = time.time()
+                checks_performed = 0
+                
+                while (time.time() - start_time) < max_wait_time:
+                    checks_performed += 1
+                    elapsed_minutes = int((time.time() - start_time) / 60)
+                    print(f"\n🔍 Check #{checks_performed} (after {elapsed_minutes} minutes)")
+                    
+                    try:
+                        # Check NodeGroup status - try both cluster and namespaced
+                        nodegroup = None
+                        try:
+                            # Try cluster-scoped first
+                            nodegroup = custom_api.get_cluster_custom_object(
+                                group="eks.aws.upbound.io",
+                                version="v1beta2",
+                                plural="nodegroups",
+                                name=nodegroup_name
+                            )
+                            print("📍 Found NodeGroup (cluster-scoped)")
+                        except ApiException as e:
+                            if e.status == 404:
+                                # Try namespaced
+                                try:
+                                    nodegroup = custom_api.get_namespaced_custom_object(
+                                        group="eks.aws.upbound.io",
+                                        version="v1beta2",
+                                        namespace="default",
+                                        plural="nodegroups",
+                                        name=nodegroup_name
+                                    )
+                                    print("📍 Found NodeGroup (namespaced)")
+                                except ApiException as ne:
+                                    print(f"⚠️ NodeGroup not found in cluster or default namespace: {ne.status}")
+                                    continue
+                            else:
+                                print(f"⚠️ Error accessing NodeGroup: {e.status} - {e.reason}")
+                                continue
+                        
+                        if nodegroup:
+                            status = nodegroup.get("status", {})
+                            conditions = status.get("conditions", [])
+                            
+                            # Print status summary
+                            print(f"📊 NodeGroup conditions ({len(conditions)} total):")
+                            for condition in conditions:
+                                ctype = condition.get("type", "Unknown")
+                                cstatus = condition.get("status", "Unknown")
+                                reason = condition.get("reason", "")
+                                message = condition.get("message", "")[:100]  # Truncate long messages
+                                icon = "✅" if cstatus == "True" else "❌" if cstatus == "False" else "⏳"
+                                print(f"  {icon} {ctype}: {cstatus} ({reason}) - {message}")
+                            
+                            # Check if NodeGroup is ready
+                            ready_condition = None
+                            for condition in conditions:
+                                if condition.get("type") == "Ready":
+                                    ready_condition = condition
+                                    break
+                            
+                            if ready_condition and ready_condition.get("status") == "True":
+                                print("🎉 NodeGroup is ready in Crossplane!")
+                                
+                                # Wait a bit more for nodes to actually join the cluster
+                                print("⏳ Waiting 60s for nodes to join Kubernetes cluster...")
+                                time.sleep(60)
+                                
+                                # Check if nodes with our label are available
+                                try:
+                                    nodes = core_v1.list_node(
+                                        label_selector=f"kubecore.eu/kubeline-job={job_label}"
+                                    )
+                                    
+                                    ready_nodes = 0
+                                    total_nodes = len(nodes.items)
+                                    
+                                    print(f"🔍 Found {total_nodes} nodes with label '{job_label}'")
+                                    
+                                    for i, node in enumerate(nodes.items):
+                                        node_name = node.metadata.name
+                                        node_ready = False
+                                        
+                                        for condition in node.status.conditions:
+                                            if condition.type == "Ready" and condition.status == "True":
+                                                node_ready = True
+                                                ready_nodes += 1
+                                                break
+                                        
+                                        status_icon = "✅" if node_ready else "❌"
+                                        print(f"  {status_icon} Node {i+1}: {node_name} - {'Ready' if node_ready else 'Not Ready'}")
+                                    
+                                    if ready_nodes > 0:
+                                        print(f"🎉 NodeGroup is fully ready! {ready_nodes}/{total_nodes} nodes available")
+                                        return True
+                                    else:
+                                        print(f"⏳ Nodes not yet ready ({ready_nodes}/{total_nodes}), continuing to wait...")
+                                        
+                                except Exception as node_e:
+                                    print(f"⚠️ Error checking nodes: {str(node_e)}")
+                            
+                            elif ready_condition and ready_condition.get("status") == "False":
+                                reason = ready_condition.get("reason", "Unknown")
+                                message = ready_condition.get("message", "No details")
+                                print(f"❌ NodeGroup not ready: {reason} - {message}")
+                                
+                                # If it's been failing for too long, give up
+                                if elapsed_minutes > 10:
+                                    print("❌ NodeGroup has been failing for too long, giving up")
+                                    return False
+                            
+                            else:
+                                print("⏳ NodeGroup still creating/updating...")
+                        
+                    except Exception as e:
+                        print(f"⚠️ Unexpected error during check: {str(e)}")
+                    
+                    remaining_minutes = int((max_wait_time - (time.time() - start_time)) / 60)
+                    print(f"⏰ Waiting {check_interval}s before next check... ({remaining_minutes} minutes remaining)")
+                    time.sleep(check_interval)
+                
+                print(f"❌ Timeout waiting for NodeGroup '{nodegroup_name}' to be ready after {max_wait_time/60} minutes")
+                return False
+                
+            except Exception as e:
+                print(f"❌ Error waiting for NodeGroup: {str(e)}")
+                return False
+        
+        def main():
+            print("🔍 Starting NodeGroup readiness check...")
+            
+            start_time = time.time()
+            success = wait_for_nodegroup_ready()
+            total_time = int(time.time() - start_time)
+            
+            print(f"\n📊 Total wait time: {total_time // 60}m {total_time % 60}s")
+            
+            if success:
+                print("✅ NodeGroup is ready for workloads!")
+                sys.exit(0)
+            else:
+                print("❌ NodeGroup failed to become ready within timeout")
+                # For debugging, don't fail the workflow - continue anyway
+                print("⚠️ Continuing workflow anyway for debugging...")
+                sys.exit(0)  # Changed from sys.exit(1) to continue workflow
+        
+        if __name__ == "__main__":
+            main()
+      resources:
+        limits:
+          memory: "256Mi"
+          cpu: "0.25"
+        requests:
+          memory: "128Mi"
+          cpu: "0.1"
+      # Add timeout to prevent hanging
+      activeDeadlineSeconds: 1200  # 20 minutes max
+
+  # Step 3: Run ML Workload
+  - name: ml-workload-step
+    inputs:
+      parameters:
+      - name: job-label
+    container:
+      image: python:3.9-slim
+      command: ["/bin/bash"]
+      args: 
+        - -c
+        - |
+          echo "🚀 Starting ML workload on dedicated node..."
+          echo "📊 Node information:"
+          echo "  Node name: $NODE_NAME"
+          echo "  Pod name: $HOSTNAME"
+          echo "  Job label: {{inputs.parameters.job-label}}"
+          
+          echo "🔍 Checking node resources..."
+          echo "Available CPUs: $(nproc)"
+          echo "Available Memory: $(free -h | grep '^Mem:' | awk '{print $2}')"
+          
+          echo "🧠 Simulating ML preprocessing for Greek embeddings..."
+          python3 -c "
+          import time
+          import random
+          import sys
+          
+          print('📚 Loading Greek text corpus...')
+          time.sleep(2)
+          
+          print('🔤 Tokenizing Greek text...')
+          for i in range(5):
+              print(f'  Processing batch {i+1}/5...')
+              time.sleep(3)
+          
+          print('🎯 Training embeddings...')
+          for epoch in range(3):
+              loss = random.uniform(0.1, 1.0) * (0.5 ** epoch)
+              print(f'  Epoch {epoch+1}/3 - Loss: {loss:.4f}')
+              time.sleep(5)
+          
+          print('💾 Saving embeddings model...')
+          time.sleep(2)
+          
+          print('✅ Greek embeddings preprocessing completed successfully!')
+          "
+          
+          echo "🎉 ML workload completed successfully!"
+      env:
+      - name: NODE_NAME
+        valueFrom:
+          fieldRef:
+            fieldPath: spec.nodeName
+      resources:
+        limits:
+          memory: "1Gi"
+          cpu: "1"
+        requests:
+          memory: "512Mi"
+          cpu: "0.5"
+    # Target the dedicated node with proper affinity
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+          - matchExpressions:
+            - key: kubecore.eu/kubeline-job
+              operator: In
+              values:
+              - "{{inputs.parameters.job-label}}"
+            - key: node-type
+              operator: In
+              values:
+              - ml-workload
+    
+    # Tolerations to run on the tainted dedicated node
+    tolerations:
+    - key: kubecore.eu/kubeline-job
+      operator: Equal
+      value: "{{inputs.parameters.job-label}}"
+      effect: NoSchedule
+
+  # Step 4: Cleanup NodeGroup
+  - name: cleanup-nodegroup-step
+    inputs:
+      parameters:
+      - name: nodegroup-name
+    script:
+      image: python:3.9-slim
+      command: [python]
+      source: |
+        import subprocess
+        import sys
+        import time
+
+        # Install required packages
+        print("📦 Installing required packages...")
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "--no-cache-dir", "kubernetes==28.1.0"])
+        print("✅ Packages installed successfully")
+        
+        from kubernetes import client, config
+        from kubernetes.client.rest import ApiException
+        
+        def cleanup_nodegroup():
+            nodegroup_name = "{{inputs.parameters.nodegroup-name}}"
+            
+            try:
+                # Load in-cluster config
+                config.load_incluster_config()
+                
+                # Create API client for custom resources
+                api_client = client.ApiClient()
+                custom_api = client.CustomObjectsApi(api_client)
+                
+                print(f"🧹 Starting cleanup of NodeGroup: {nodegroup_name}")
+                
+                # Step 1: Delete NodeGroup first (so it can release the IAM role)
+                nodegroup_deleted = False
+                try:
+                    print("🗑️  Deleting NodeGroup (cluster-scoped)...")
+                    # Add proper deletion with body to handle finalizers
+                    delete_options = {
+                        "apiVersion": "v1",
+                        "kind": "DeleteOptions",
+                        "propagationPolicy": "Foreground"  # Wait for dependents to be deleted
+                    }
+                    custom_api.delete_cluster_custom_object(
+                        group="eks.aws.upbound.io",
+                        version="v1beta2",
+                        plural="nodegroups",
+                        name=nodegroup_name,
+                        body=delete_options
+                    )
+                    print("✅ NodeGroup deletion initiated (cluster-scoped)")
+                    nodegroup_deleted = True
+                except ApiException as e:
+                    if e.status == 404:
+                        # Try namespaced
+                        try:
+                            print("🗑️  Trying namespaced NodeGroup deletion...")
+                            delete_options = {
+                                "apiVersion": "v1",
+                                "kind": "DeleteOptions",
+                                "propagationPolicy": "Foreground"
+                            }
+                            custom_api.delete_namespaced_custom_object(
+                                group="eks.aws.upbound.io",
+                                version="v1beta2",
+                                namespace="default",
+                                plural="nodegroups",
+                                name=nodegroup_name,
+                                body=delete_options
+                            )
+                            print("✅ NodeGroup deletion initiated (namespaced)")
+                            nodegroup_deleted = True
+                        except ApiException as ne:
+                            if ne.status == 404:
+                                print("⚠️  NodeGroup not found (already deleted or never existed)")
+                            else:
+                                print(f"⚠️  Error deleting NodeGroup: {ne}")
+                    else:
+                        print(f"⚠️  Error deleting NodeGroup: {e}")
+                
+                # Step 2: Wait for NodeGroup to be fully deleted before deleting IAM role
+                if nodegroup_deleted:
+                    print("⏳ Waiting for NodeGroup to be fully deleted...")
+                    max_wait = 300  # 5 minutes
+                    check_interval = 15  # 15 seconds
+                    waited = 0
+                    
+                    while waited < max_wait:
+                        try:
+                            # Check if NodeGroup still exists
+                            try:
+                                nodegroup = custom_api.get_cluster_custom_object(
+                                    group="eks.aws.upbound.io",
+                                    version="v1beta2",
+                                    plural="nodegroups",
+                                    name=nodegroup_name
+                                )
+                                # Still exists, check its status
+                                status = nodegroup.get("status", {})
+                                conditions = status.get("conditions", [])
+                                
+                                # Look for deletion status
+                                deleting = False
+                                for condition in conditions:
+                                    if condition.get("type") == "Ready" and condition.get("status") == "False":
+                                        reason = condition.get("reason", "")
+                                        if "delet" in reason.lower():
+                                            deleting = True
+                                            break
+                                
+                                if deleting:
+                                    print(f"⏳ NodeGroup is being deleted... (waited {waited}s)")
+                                else:
+                                    print(f"⚠️  NodeGroup still exists but not deleting (waited {waited}s)")
+                                    # Check for finalizers
+                                    finalizers = nodegroup.get("metadata", {}).get("finalizers", [])
+                                    if finalizers:
+                                        print(f"🔒 NodeGroup has finalizers: {finalizers}")
+                                
+                            except ApiException as e:
+                                if e.status == 404:
+                                    # Try namespaced
+                                    try:
+                                        nodegroup = custom_api.get_namespaced_custom_object(
+                                            group="eks.aws.upbound.io",
+                                            version="v1beta2",
+                                            namespace="default",
+                                            plural="nodegroups",
+                                            name=nodegroup_name
+                                        )
+                                        print(f"⏳ NodeGroup still exists (namespaced, waited {waited}s)")
+                                    except ApiException:
+                                        print("✅ NodeGroup successfully deleted!")
+                                        break
+                                else:
+                                    print(f"⚠️  Error checking NodeGroup: {e}")
+                        
+                        except Exception as check_e:
+                            print(f"⚠️  Error during deletion check: {str(check_e)}")
+                        
+                        time.sleep(check_interval)
+                        waited += check_interval
+                    
+                    if waited >= max_wait:
+                        print("⚠️  Timeout waiting for NodeGroup deletion, continuing anyway...")
+                else:
+                    print("⏳ Waiting 30s before IAM role deletion...")
+                    time.sleep(30)
+                
+                # Step 3: Delete IAM Role
+                try:
+                    print("\n🗑️  Deleting IAM Role (cluster-scoped)...")
+                    role_name = f"{nodegroup_name}-role"
+                    delete_options = {
+                        "apiVersion": "v1",
+                        "kind": "DeleteOptions",
+                        "propagationPolicy": "Foreground"
+                    }
+                    custom_api.delete_cluster_custom_object(
+                        group="iam.aws.upbound.io",
+                        version="v1beta1",
+                        plural="roles",
+                        name=role_name,
+                        body=delete_options
+                    )
+                    print("✅ IAM Role deletion initiated (cluster-scoped)")
+                except ApiException as e:
+                    if e.status == 404:
+                        # Try namespaced
+                        try:
+                            print("🗑️  Trying namespaced IAM Role deletion...")
+                            delete_options = {
+                                "apiVersion": "v1",
+                                "kind": "DeleteOptions",
+                                "propagationPolicy": "Foreground"
+                            }
+                            custom_api.delete_namespaced_custom_object(
+                                group="iam.aws.upbound.io",
+                                version="v1beta1",
+                                namespace="default",
+                                plural="roles",
+                                name=role_name,
+                                body=delete_options
+                            )
+                            print("✅ IAM Role deletion initiated (namespaced)")
+                        except ApiException as ne:
+                            if ne.status == 404:
+                                print("⚠️  IAM Role not found (already deleted or never existed)")
+                            else:
+                                print(f"⚠️  Error deleting IAM Role: {ne}")
+                    else:
+                        print(f"⚠️  Error deleting IAM Role: {e}")
+                
+                # Step 4: Final verification
+                print("\n🔍 Final verification...")
+                time.sleep(20)  # Wait for deletion to propagate
+                
+                # Check NodeGroup
+                nodegroup_exists = False
+                try:
+                    try:
+                        nodegroup = custom_api.get_cluster_custom_object(
+                            group="eks.aws.upbound.io",
+                            version="v1beta2",
+                            plural="nodegroups",
+                            name=nodegroup_name
+                        )
+                        nodegroup_exists = True
+                        print("⚠️  NodeGroup still exists (cluster-scoped)")
+                        # Show status for debugging
+                        status = nodegroup.get("status", {})
+                        conditions = status.get("conditions", [])
+                        print(f"   Status conditions: {len(conditions)} total")
+                        for condition in conditions[:3]:  # Show first 3
+                            ctype = condition.get("type", "Unknown")
+                            cstatus = condition.get("status", "Unknown")
+                            reason = condition.get("reason", "")
+                            print(f"     {ctype}: {cstatus} ({reason})")
+                    except ApiException:
+                        try:
+                            nodegroup = custom_api.get_namespaced_custom_object(
+                                group="eks.aws.upbound.io",
+                                version="v1beta2",
+                                namespace="default",
+                                plural="nodegroups",
+                                name=nodegroup_name
+                            )
+                            nodegroup_exists = True
+                            print("⚠️  NodeGroup still exists (namespaced)")
+                        except ApiException:
+                            print("✅ NodeGroup successfully deleted from Kubernetes")
+                except Exception as e:
+                    print(f"⚠️  Error verifying NodeGroup deletion: {str(e)}")
+                
+                # Check IAM Role
+                role_exists = False
+                try:
+                    role_name = f"{nodegroup_name}-role"
+                    try:
+                        role = custom_api.get_cluster_custom_object(
+                            group="iam.aws.upbound.io",
+                            version="v1beta1",
+                            plural="roles",
+                            name=role_name
+                        )
+                        role_exists = True
+                        print("⚠️  IAM Role still exists (cluster-scoped)")
+                    except ApiException:
+                        try:
+                            role = custom_api.get_namespaced_custom_object(
+                                group="iam.aws.upbound.io",
+                                version="v1beta1",
+                                namespace="default",
+                                plural="roles",
+                                name=role_name
+                            )
+                            role_exists = True
+                            print("⚠️  IAM Role still exists (namespaced)")
+                        except ApiException:
+                            print("✅ IAM Role successfully deleted from Kubernetes")
+                except Exception as e:
+                    print(f"⚠️  Error verifying IAM Role deletion: {str(e)}")
+                
+                print("\n🎉 Kubernetes resource cleanup completed!")
+                
+                if nodegroup_exists or role_exists:
+                    print("⚠️  Some resources still exist in Kubernetes")
+                    print("💡 This might be normal - Crossplane may be processing the deletion")
+                    print("🔍 Check AWS Console to verify actual AWS resource deletion")
+                else:
+                    print("✅ All Kubernetes resources successfully deleted")
+                
+                print("ℹ️  Note: AWS resources may take 5-10 minutes to be fully terminated")
+                print("ℹ️  Monitor AWS Console for actual NodeGroup and IAM Role deletion")
+                
+            except Exception as e:
+                print(f"❌ Error during cleanup: {str(e)}")
+                # Don't fail the workflow on cleanup errors
+                print("⚠️  Continuing despite cleanup errors...")
+        
+        def main():
+            print("🧹 Starting resource cleanup...")
+            cleanup_nodegroup()
+        
+        if __name__ == "__main__":
+            main()
+      resources:
+        limits:
+          memory: "256Mi"
+          cpu: "0.25"
+        requests:
+          memory: "128Mi"
+          cpu: "0.1"

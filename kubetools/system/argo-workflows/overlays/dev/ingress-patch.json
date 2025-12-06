@@ -1,0 +1,77 @@
+[
+    {
+      "_comment": "Set ingress name",
+      "_id": "dev-ingress-name",
+      "op": "replace",
+      "path": "/metadata/name",
+      "value": "argo-workflow-ingress"
+    },
+    {
+      "_comment": "Set cluster issuer and Traefik annotations for HTTPS",
+      "_id": "dev-ingress-annotations",
+      "op": "replace",
+      "path": "/metadata/annotations",
+      "value": {
+        "cert-manager.io/cluster-issuer": "sys-prod-issuer",
+        "traefik.ingress.kubernetes.io/router.entrypoints": "websecure",
+        "traefik.ingress.kubernetes.io/router.tls": "true",
+        "traefik.ingress.kubernetes.io/ssl-redirect": "true"
+      }
+    },
+    {
+      "_comment": "Set ingress class name for traefik",
+      "_id": "dev-ingress-class",
+      "op": "replace",
+      "path": "/spec/ingressClassName",
+      "value": "traefik-system"
+    },
+    {
+      "_comment": "Set host for dev environment",
+      "_id": "dev-ingress-host",
+      "op": "replace",
+      "path": "/spec/rules/0/host",
+      "value": "workflow.dev.release-q2-2025-workflows.kubecore.eu"
+    },
+    {
+      "_comment": "Set path configuration",
+      "_id": "dev-ingress-path",
+      "op": "replace",
+      "path": "/spec/rules/0/http/paths/0/path",
+      "value": "/"
+    },
+    {
+      "_comment": "Set path type to Prefix",
+      "_id": "dev-ingress-pathtype",
+      "op": "replace",
+      "path": "/spec/rules/0/http/paths/0/pathType",
+      "value": "Prefix"
+    },
+    {
+      "_comment": "Set backend service name",
+      "_id": "dev-ingress-backend-service",
+      "op": "replace",
+      "path": "/spec/rules/0/http/paths/0/backend/service/name",
+      "value": "argo-workflows-server"
+    },
+    {
+      "_comment": "Set backend service port",
+      "_id": "dev-ingress-backend-port",
+      "op": "replace",
+      "path": "/spec/rules/0/http/paths/0/backend/service/port/number",
+      "value": 2746
+    },
+    {
+      "_comment": "Add TLS configuration if it doesn't exist",
+      "_id": "dev-ingress-tls-add",
+      "op": "add",
+      "path": "/spec/tls",
+      "value": [
+        {
+          "hosts": [
+            "workflow.dev.release-q2-2025-workflows.kubecore.eu"
+          ],
+          "secretName": "argo-workflow-dev-1-traefik-crt"
+        }
+      ]
+    }
+  ]

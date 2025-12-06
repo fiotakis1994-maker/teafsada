@@ -1,0 +1,31 @@
+
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: preview-appset-{{.ProjectName}}
+  namespace: argocd
+spec:
+  generators:
+  - list:
+      elements:
+        []
+  template:
+    metadata:
+      name: '{{.APPSET_PREVIEW_APPNAME_PLACEHOLDER}}'
+    spec:
+      destination:
+        namespace: '{{.NAMESPACE_PREVIEW_PLACEHOLDER}}'
+        server: {{.APPSET_PREVIEW_SERVER_PLACEHOLDER}} 
+      project: {{.APPSET_PREVIEW_PROJECT_PLACEHOLDER}} 
+      source:
+        path: kubeapps/{{.APP_NAME_PREVIEW_PLACEHOLDER}}/overlays/preview-{{.PR_NUMBER_PREVIEW_PLACEHOLDER}}
+        plugin:
+          name: lovely-vault-plugin
+        repoURL: {{.ProjectRepoURL}}
+        targetRevision:  {{.APPSET_PREVIEW_SOURCE_TARGETREVISION_PLACEHOLDER}}
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+        - CreateNamespace=true

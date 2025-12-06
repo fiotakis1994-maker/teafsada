@@ -1,0 +1,71 @@
+apiVersion: promoter.argoproj.io/v1alpha1
+kind: PromotionStrategy
+metadata:
+  name: kubeapp-python-rc-demo-strategy
+spec:
+  activeCommitStatuses:
+  - key: argocd-health
+  proposedCommitStatuses:
+  - key: security-scan
+  environments:
+  - autoMerge: false
+    branch: kubenv/kubeapp/kubeapp-python-rc-demo/dev
+  - autoMerge: false
+    branch: kubenv/kubeapp/kubeapp-python-rc-demo/staging
+    # activeCommitStatuses:
+    # - key: acceptance-test
+  - autoMerge: false
+    branch: kubenv/kubeapp/kubeapp-python-rc-demo/prod
+    # proposedCommitStatuses:
+    # - key: hcap
+  gitRepositoryRef:
+    name: release-q2-2025-workflows # The name of the GitRepository resource
+---
+apiVersion: promoter.argoproj.io/v1alpha1
+kind: ArgoCDCommitStatus
+metadata:
+  name: kubeapp-python-rc-demo-health-status
+  # namespace: promoter-system
+spec:
+  promotionStrategyRef:
+    name: kubeapp-python-rc-demo-strategy
+  applicationSelector:
+    matchLabels:
+      kubecore.eu/sdlc-component: kubeapp-python-rc-demo
+---
+
+
+# apiVersion: promoter.argoproj.io/v1alpha1
+# kind: CommitStatus
+# metadata:
+#   annotations:
+#     hcapActive: "true"
+#   labels:
+#     promoter.argoproj.io/commit-status: hcap
+#   name: kubeapp-python-rc-demo-hcap
+# spec:
+#   description: HCAP check for production
+#   gitRepositoryRef:
+#     name: release-q2-2025-workflows
+#   name: production/hcap
+#   sha: ""
+#   url: https://kubeapp-python-rc-demo.prod.release-q2-2025-workflows.kubecore.eu
+# ---
+# apiVersion: promoter.argoproj.io/v1alpha1
+# kind: CommitStatus
+# metadata:
+#   labels:
+#     promoter.argoproj.io/commit-status: acceptance-test
+#   name: kubeapp-python-rc-demo-acceptance-test
+# spec:
+#   description: "Manual approval for dev deployment"
+#   gitRepositoryRef:
+#     name: release-q2-2025-workflows
+#   name: dev/acceptance-test
+#   # Can be pending, success, failure. Default is pending.
+#   phase: pending
+#   # Initially leave SHA blank - you'll update this manually when approving
+#   sha: ""
+#   # Default phase is pending
+#   # phase: pending
+#   url: "https://kubeapp-python-rc-demo.dev.release-q2-2025-workflows.kubecore.eu"

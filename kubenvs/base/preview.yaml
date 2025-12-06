@@ -1,0 +1,206 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: kubeapps-preview
+  namespace: argocd
+  resourceVersion: '4267870'
+  labels:
+    kubecore.eu/kubeproject: release-q2-2025-workflows
+    kubecore.eu/kubenv: preview
+    kubecore.eu/part-of: system-preview
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+    argocd.argoproj.io/health.status-sources: "deployments,services,ingresses"
+spec:
+  # Comprehensive ignore configuration to prevent ArgoCD from syncing back
+  # changes made by Argo Events Sensor -> Argo Workflows -> Python Kubernetes Client
+  ignoreApplicationDifferences:
+  - jsonPointers:
+    # Ignore changes to the entire generators section
+    - /spec/generators
+    # Ignore specific elements list changes  
+    - /spec/generators/0/list/elements
+    # Ignore metadata changes that might occur during patching
+    - /metadata/resourceVersion
+    - /metadata/generation
+    - /metadata/managedFields
+    # Ignore status changes
+    - /status
+
+  generators:
+  - list:
+      elements: []
+      # Elements will be dynamically added by Argo Workflows
+      # Example structure when populated:
+      # - kubeapp: kubeapp-python-rc-demo
+      #   pr_number: "123"
+      #   pr_title: "Add new feature"
+      #   pr_url: "https://github.com/novelcore/kubeapp-python-rc-demo/pull/101"
+      #   image_tag: "preview-101-5888934c14990ecb28706a8f72c542b7888c9465"
+      #   preview_name: "pr-101-kubeapp-python-rc-demo"
+      #   namespace: "kubeapp-python-rc-demo-preview-101"
+      #   base_domain: "release-q2-2025-workflows.kubecore.eu"
+      #   author: "AbstractVersion"
+      #   branch_name: "feature/add-deployment-environments-gate"
+      #   created_at: "2025-05-25T10:30:00Z"
+      #   deployment_id: "789456"
+
+  template:
+    metadata:
+      name: '{{kubeapp}}-preview-{{pr_number}}'
+      labels:
+        kubecore.eu/kubeproject: release-q2-2025-workflows
+        kubecore.eu/kubenv: preview
+        kubecore.eu/part-of: kubeapps-preview
+        kubecore.eu/kubeapp: '{{kubeapp}}'
+        kubecore.eu/pr-number: '{{pr_number}}'
+        kubecore.eu/preview-name: '{{preview_name}}'
+        kubecore.eu/image-tag: '{{image_tag}}'
+      annotations:
+        argocd.argoproj.io/sync-wave: "2"
+        # Required annotations for GitHub deployment status updates
+        preview.kubecore.eu/deployment-id: '{{deployment_id}}'
+        preview.kubecore.eu/pr-number: '{{pr_number}}'
+        preview.kubecore.eu/preview-url: 'https://{{pr_number}}-{{kubeapp}}.preview.{{base_domain}}'
+        # Additional metadata for tracking
+        preview.kubecore.eu/pr-title: '{{pr_title}}'
+        preview.kubecore.eu/pr-url: '{{pr_url}}'
+        preview.kubecore.eu/created-by: argo-workflows
+        preview.kubecore.eu/image-tag: '{{image_tag}}'
+        preview.kubecore.eu/created-at: '{{created_at}}'
+        preview.kubecore.eu/author: '{{author}}'
+        preview.kubecore.eu/branch-name: '{{branch_name}}'
+        # Optional: Explicit health check
+        argocd.argoproj.io/health.status-sources: "deployments,services,ingresses"
+    spec:
+      # Use same project as dev environment
+      project: release-q2-2025-workflows-apps-dev
+      destination:
+        server: https://kubernetes.default.svc
+        # Isolated namespace per preview
+        namespace: '{{namespace}}'
+      source:
+        repoURL: https://github.com/novelcore/release-q2-2025-workflows.git
+        # Use dev overlay as base and patch dynamically
+        path: 'kubeapps/{{kubeapp}}/overlays/dev'
+        targetRevision: 'HEAD'
+        kustomize:
+          # Dynamic image patching - no hardcoded values!
+          # Images field expects strings in format: "image=new-image:new-tag"
+          images:
+          - 'novelcore.azurecr.io/release-q2-2025-workflows/{{kubeapp}}:{{image_tag}}'
+          # Namespace suffix for preview isolation
+          nameSuffix: '-preview-{{pr_number}}'
+
+          # Common labels for all preview resources
+          commonLabels:
+            kubecore.eu/kubenv: preview
+            kubecore.eu/part-of: kubeapps-preview
+            kubecore.eu/pr-number: '{{pr_number}}'
+            kubecore.eu/preview-name: '{{preview_name}}'
+            kubecore.eu/kubeapp: '{{kubeapp}}'
+
+          # JSON patches for preview-specific customizations
+          patches:
+          # Deployment patches
+          - target:
+              kind: Deployment
+            patch: |
+              - op: replace
+                path: /spec/selector/matchLabels/app
+                value: {{kubeapp}}-preview-{{pr_number}}
+              - op: replace
+                path: /spec/template/metadata/labels/app
+                value: {{kubeapp}}-preview-{{pr_number}}
+              - op: replace
+                path: /spec/template/spec/serviceAccountName
+                value: {{kubeapp}}-sa-preview-{{pr_number}}
+              - op: replace
+                path: /spec/template/spec/containers/0/envFrom/0/configMapRef/name
+                value: {{kubeapp}}-config-preview-{{pr_number}}
+              - op: replace
+                path: /spec/template/spec/containers/0/envFrom/1/secretRef/name
+                value: {{kubeapp}}-secret-preview-{{pr_number}}
+              - op: replace
+                path: /spec/template/spec/imagePullSecrets/0/name
+                value: registry-credentials-preview-{{pr_number}}
+
+          # Service patches
+          - target:
+              kind: Service
+            patch: |
+              - op: replace
+                path: /spec/selector/app
+                value: {{kubeapp}}-preview-{{pr_number}}
+
+          # Ingress patches - Alternative approach
+          - target:
+              kind: Ingress
+            patch: |
+              - op: replace
+                path: /spec/rules/0/host
+                value: {{pr_number}}-{{kubeapp}}.preview.{{base_domain}}
+              - op: replace
+                path: /spec/rules/0/http/paths/0/backend/service/name
+                value: {{kubeapp}}-svc-preview-{{pr_number}}  # Note the -svc part
+              - op: replace
+                path: /spec/tls/0/hosts/0
+                value: {{pr_number}}-{{kubeapp}}.preview.{{base_domain}}
+              - op: replace
+                path: /spec/tls/0/secretName
+                value: {{pr_number}}-{{kubeapp}}-preview-tls
+                
+          # Rollout patches (if using Argo Rollouts)
+          - target:
+              kind: Rollout
+            patch: |
+              - op: replace
+                path: /spec/replicas
+                value: 1
+              - op: replace
+                path: /spec/selector/matchLabels/app
+                value: {{kubeapp}}-preview-{{pr_number}}
+              - op: add
+                path: /spec/workloadRef/name
+                value: {{kubeapp}}-preview-{{pr_number}}
+              - op: replace
+                path: /spec/strategy
+                value:
+                  canary:
+                    maxSurge: 1
+                    maxUnavailable: 0
+          # ConfigMap patches - inherit dev config but mark as preview
+          - target:
+              kind: ConfigMap
+            patch: |
+              - op: add
+                path: /data/ENVIRONMENT_TYPE
+                value: preview
+              - op: add
+                path: /data/PR_NUMBER
+                value: "{{pr_number}}"
+              - op: add
+                path: /data/PREVIEW_URL
+                value: https://{{preview_name}}.preview.{{base_domain}}
+
+      syncPolicy:
+        syncOptions:
+        - CreateNamespace=true
+        - ApplyOutOfSyncOnly=true
+        - RespectIgnoreDifferences=true
+        automated:
+          prune: true
+          selfHeal: true
+
+      # Application info for ArgoCD UI
+      info:
+      - name: 'Preview Environment'
+        value: 'PR #{{pr_number}}: {{pr_title}}'
+      - name: 'Preview URL'
+        value: 'https://{{pr_number}}-{{kubeapp}}.preview.{{base_domain}}'
+      - name: 'Image Tag'
+        value: '{{image_tag}}'
+      - name: 'Author'
+        value: '{{author}}'
+      - name: 'Branch'
+        value: '{{branch_name}}'

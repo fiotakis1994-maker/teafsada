@@ -1,0 +1,13 @@
+# kustomization.yaml
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+- https://github.com/minio/operator?ref=v7.0.1
+
+- tenant/ns.yaml
+- tenant/tenant-config.yaml
+# - tenant/storageclass.yaml
+- tenant/storage-user.yaml
+- tenant/minio-cluster-tenant.yaml
+- tenant/ingress.yaml

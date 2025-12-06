@@ -1,0 +1,50 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+nameSuffix: -dev
+resources:
+- ../../base
+
+# schedule pod to kubeapp pool
+# - path: service.yaml
+# - path: env-conf.yaml
+
+# deployment patch
+patches:
+- path: conf.json
+  target:
+    kind: ConfigMap
+    name: kubeline-step-greek-embeddings-cleaning-config
+- path: conf.json
+  target:
+    kind: ConfigMap
+    name: kubeline-step-greek-embeddings-chunking-config
+- path: image-patch.json
+  target:
+    kind: ConfigMap
+    name: image-config
+
+replacements:
+# Replace image for cleaning template
+- source:
+    kind: ConfigMap
+    name: image-config
+    fieldPath: data.image
+  targets:
+  - select:
+      kind: WorkflowTemplate
+      name: ml-pipeline-template
+    fieldPaths:
+    - spec.templates.[name=cleaning].container.image
+
+# Replace image for chunking template  
+- source:
+    kind: ConfigMap
+    name: image-config
+    fieldPath: data.image
+  targets:
+  - select:
+      kind: WorkflowTemplate
+      name: ml-pipeline-template
+    fieldPaths:
+    - spec.templates.[name=chunking].container.image

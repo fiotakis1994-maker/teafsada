@@ -1,0 +1,103 @@
+# Enhanced EventSource to handle both deployment and deployment_status events
+apiVersion: argoproj.io/v1alpha1
+kind: EventSource
+metadata:
+  name: github-eventsource-enhanced
+  namespace: gitops-engine
+spec:
+  service:
+    ports:
+    - name: webhook
+      port: 12000
+      targetPort: 12000
+  github:
+    # Existing deployment creation events
+    deployment-events:
+      repositories:
+      - owner: novelcore
+        names:
+        - kubeapp-python-rc-demo
+
+      githubApp:
+        privateKey:
+          name: github-app-private-key
+          key: private-key
+        appID: 990334
+        installationID: 54584049
+
+      webhook:
+        endpoint: /github-webhook
+        port: "12000"
+        method: POST
+        url: https://webhooks.gitops-engine.release-q2-2025-workflows.kubecore.eu
+
+      events:
+      - deployment
+
+      webhookSecret:
+        name: github-webhook-secret
+        key: secret
+
+      insecure: false
+      active: true
+      contentType: json
+
+      filters:
+        data:
+        - path: headers.X-Github-Event
+          type: string
+          value:
+          - deployment
+        - path: body.action
+          type: string
+          value:
+          - created
+        # REMOVED: Wildcard pattern filter (not supported)
+        # Let all preview environments through, filter in sensor if needed
+
+        # NEW: Pull request events for cleanup (unlabeled/closed)
+    pull-request-cleanup-events:
+      repositories:
+      - owner: novelcore
+        names:
+        - kubeapp-python-rc-demo
+
+      githubApp:
+        privateKey:
+          name: github-app-private-key
+          key: private-key
+        appID: 990334
+        installationID: 54584049
+
+      webhook:
+        endpoint: /github-webhook-pr
+        port: "12000"
+        method: POST
+        url: https://webhooks.gitops-engine.release-q2-2025-workflows.kubecore.eu
+
+      events:
+      - pull_request
+
+      webhookSecret:
+        name: github-webhook-secret
+        key: secret
+
+      insecure: false
+      active: true
+      contentType: json
+
+      # source https://github.com/expr-lang/expr
+      # Use expr filter: Only trigger cleanup for specific scenarios
+      filter:
+        expression: |
+          (body.action == "unlabeled" && body.label != nil && body.label.name == "preview") || 
+          (body.action == "closed")
+      # Fixed: Use 'filters' instead of 'filter'
+      # filters:
+      #   data:
+      #   # Filter for pull request actions we care about
+      #   - path: body.action
+      #     type: string
+      #     value:
+      #     - unlabeled
+      #     - closed

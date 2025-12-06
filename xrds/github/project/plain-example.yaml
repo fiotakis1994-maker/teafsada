@@ -1,0 +1,41 @@
+apiVersion: github.crossplane.io/v1alpha1
+kind: GitHubProject
+metadata:
+  name: kubecore
+  namespace: default
+spec:
+  projectName: kubecore
+  description: "Kubeocre software development platform"
+  # visibility: private
+  # Optional team configuration with additional teams
+  teamConfiguration:
+    # Override parent team ID (default is 12972099 - nvcr team)
+    parentTeams:
+      main: ""
+  templateRepository:
+    owner: "novelcore"
+    repository: "release-q2-2025-workflows"
+    includeAllBranches: false
+  # Core team members (required)
+  teamMembers:
+    software:
+    - username: "dfourakis"
+      role: "maintainer"
+    - username: "AbstractVersion"
+      role: "member"
+    - username: "meter-peter"
+      role: "member"
+    ops:
+    - username: "meter-peter"
+      role: "maintainer"
+    - username: "dfourakis"
+      role: "member"
+    - username: "AbstractVersion"
+      role: "member"
+    business:
+    - username: "AbstractVersion"
+      role: "maintainer"
+    - username: "dfourakis"
+      role: "member"
+    - username: "meter-peter"
+      role: "member"

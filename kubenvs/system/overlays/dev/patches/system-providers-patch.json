@@ -1,0 +1,27 @@
+[
+    {
+        "_comment": "This patches the providers to point to the proper overlays",
+        "_id": "elements",
+         "op": "replace",
+         "path": "/spec/generators/0/list/elements",
+         "value": [
+            {
+              "name": "provider-github"
+            }
+          ]
+    },
+    {
+      "_id": "syncSource-targetBranch",
+      "_comment": "This patches synchsource of the hydrator to point to correct branch",
+      "op": "replace",
+      "path": "/spec/template/spec/sourceHydrator/syncSource/targetBranch",
+      "value": "kubenv/system/providers/dev"
+    },
+    {
+        "_id": "hydrateTo-targetBranch",
+        "_comment": "This patches the intermediate branch that acts as gateway",
+        "op": "replace",
+        "path": "/spec/template/spec/sourceHydrator/hydrateTo/targetBranch",
+        "value": "kubenv/system/providers/dev-next"
+    }
+]

@@ -1,0 +1,112 @@
+# staging Environment Definition
+apiVersion: repo.github.upbound.io/v1alpha1
+kind: Environment
+metadata:
+  annotations:
+    meta.upbound.io/example-id: repo/v1alpha1/environment
+  labels:
+    app.name: kubeapp-python-rc-demo
+    environment.type: staging
+    testing.upbound.io/example-name: kubeapp-python-rc-demo  # Keep this for compatibility
+  name: kubeapp-python-rc-demo-staging
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    environment: staging  # Just the environment name, not the full external name
+    # Use direct reference to avoid selector resolution issues
+    repositoryRef:
+      name: kubeapp-python-rc-demo
+    deploymentBranchPolicy:
+    - customBranchPolicies: true
+      protectedBranches: false  # Allow any branch for staging
+    preventSelfReview: false    # Allow self-review for staging environments
+    waitTimer: 0               # No wait timer for staging
+    # Optional: Add reviewers if needed for staging approvals
+    # reviewers:
+    # - teams:
+    #   - "your-team-slug"
+    # - users:
+    #   - "username"
+
+---
+# Deployment Policy for staging Environment - Allow all feature branches
+apiVersion: repo.github.upbound.io/v1alpha1
+kind: EnvironmentDeploymentPolicy
+metadata:
+  annotations:
+    meta.upbound.io/example-id: repo/v1alpha1/environmentdeploymentpolicy
+  labels:
+    app.name: kubeapp-python-rc-demo
+    environment.type: staging
+  name: kubeapp-python-rc-demo-staging-policy
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    branchPattern: "rc/v*"  # Allow feature branches
+    environment: staging        # Direct environment name - no references
+    repository: kubeapp-python-rc-demo  # Direct repository name - no references
+
+---
+# Environment Variables for staging
+apiVersion: actions.github.upbound.io/v1alpha1
+kind: EnvironmentVariable
+metadata:
+  annotations:
+    meta.upbound.io/example-id: actions/v1alpha1/environmentvariable
+  labels:
+    app.name: kubeapp-python-rc-demo
+    environment.type: staging
+  name: kubeapp-python-rc-demo-staging-env-var
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    environment: staging  # Direct environment name
+    repository: kubeapp-python-rc-demo  # Direct repository name
+    variableName: ENVIRONMENT_TYPE
+    value: staging
+
+---
+# Environment Variable for Base Domain
+apiVersion: actions.github.upbound.io/v1alpha1
+kind: EnvironmentVariable
+metadata:
+  annotations:
+    meta.upbound.io/example-id: actions/v1alpha1/environmentvariable
+  labels:
+    app.name: kubeapp-python-rc-demo
+    environment.type: staging
+  name: kubeapp-python-rc-demo-staging-domain-var
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    environment: staging  # Direct environment name
+    repository: kubeapp-python-rc-demo  # Direct repository name
+    variableName: BASE_ENVIRONMENT_DOMAIN
+    value: "staging.release-q2-2025-workflows.kubecore.eu"  # Replace with your actual domain
+
+---
+# Optional: Environment Secrets (if needed)
+# apiVersion: actions.github.upbound.io/v1alpha1
+# kind: EnvironmentSecret
+# metadata:
+#   annotations:
+#     meta.upbound.io/example-id: actions/v1alpha1/environmentsecret
+#   labels:
+#     app.name: kubeapp-python-rc-demo
+#     environment.type: staging
+#   name: kubeapp-python-rc-demo-staging-secret
+# spec:
+#   providerConfigRef:
+#     name: github-default
+#   forProvider:
+#     environment: staging  # Direct environment name
+#     repository: kubeapp-python-rc-demo  # Direct repository name
+#     secretName: staging_SECRET
+#     plaintextValueSecretRef:
+#       key: staging-secret-value
+#       name: staging-secrets
+#       namespace: upbound-system

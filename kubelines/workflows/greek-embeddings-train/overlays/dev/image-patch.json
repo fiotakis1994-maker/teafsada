@@ -1,0 +1,7 @@
+[
+    {
+        "op": "replace",
+        "path": "/data/image",
+        "value": "novelcore.azurecr.io/release-q2-2025-workflows/kubeline-step-greek-embeddings-preprocessing:dev-v0.1.8-20250603-085655-0887b19"
+    }
+]

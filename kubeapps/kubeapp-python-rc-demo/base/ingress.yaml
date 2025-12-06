@@ -1,0 +1,37 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kubeapp-python-rc-demo-ingress
+  annotations:
+    # Argocd synch wave
+    argocd.argoproj.io/sync-wave: "1"
+    # cert manager annotation to generate certificates
+    cert-manager.io/cluster-issuer: "sys-prod-issuer"
+  # common labels
+  labels:
+    kubeapp: kubeapp-python-rc-demo
+    kubenv: base
+spec:
+  # ingress controller class
+  ingressClassName: traefik-system
+  # tls secret & host assosiation
+  tls:
+  - hosts:
+    - kubeapp-python-rc-demo.base.release-q2-2025-workflows.kubecore.eu
+    secretName: kubeapp-python-rc-demo-crt
+  # ingress rules
+  rules:
+    # ingress host
+  - host: kubeapp-python-rc-demo.base.release-q2-2025-workflows.kubecore.eu
+    http:
+      paths:
+      # ingress path
+      - pathType: Prefix
+        path: "/"
+        backend:
+          service:
+            # refference service
+            name: kubeapp-python-rc-demo-svc
+            port:
+              # name of the refferenced port
+              name: http

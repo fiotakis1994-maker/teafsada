@@ -1,0 +1,340 @@
+## refference existing repository
+apiVersion: repo.github.upbound.io/v1alpha1
+kind: Repository
+metadata:
+  name: kubeproject-template-ref
+  annotations:
+    crossplane.io/external-name: "kubeproject-template"
+  labels:
+    testing.upbound.io/example-name: kubeproject-template
+spec:
+  forProvider:
+    name: "kubeproject-template"
+  managementPolicies:
+    - Observe  # Use only Observe if you want to reference without making changes
+  providerConfigRef:
+    name: github-default  # Reference to your GitHub provider configuration
+---
+
+apiVersion: team.github.upbound.io/v1alpha1
+kind: Team
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/team
+  labels:
+    testing.upbound.io/example-name: kubecore
+  name: kubecore
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    description: kubecore cool team
+    name: kubecore
+    parentTeamId: '12972099' # nvcr team id
+    # parentTeamReadSlug: nvcr
+    # parentTeamReadId
+    privacy: closed
+
+---
+apiVersion: team.github.upbound.io/v1alpha1
+kind: Team
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/team
+  labels:
+    testing.upbound.io/example-name: kubecore-software
+  name: kubecore-software
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    description: kubecore software cool team
+    name: kubecore-software
+    parentTeamId: '13041902' # nvcr team id
+    # parentTeamReadSlug: nvcr
+    # parentTeamReadId
+    privacy: closed
+
+---
+apiVersion: team.github.upbound.io/v1alpha1
+kind: Team
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/team
+  labels:
+    testing.upbound.io/example-name: kubecore-ops
+  name: kubecore-ops
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    description: kubecore ops cool team
+    name: kubecore-ops
+    parentTeamId: '13041902' # nvcr team id
+    # parentTeamReadSlug: nvcr
+    # parentTeamReadId
+    privacy: closed
+
+---
+apiVersion: team.github.upbound.io/v1alpha1
+kind: Team
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/team
+  labels:
+    testing.upbound.io/example-name: kubecore-buisness
+  name: kubecore-buisness
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    description: kubecore buisness cool team
+    name: kubecore-buisness
+    parentTeamId: '13041902' # nvcr team id
+    # parentTeamReadSlug: nvcr
+    # parentTeamReadId
+    privacy: closed
+---
+apiVersion: team.github.upbound.io/v1alpha1
+kind: Members
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/members
+  labels:
+    testing.upbound.io/example-name: kubecore-ops-members
+  name: kubecore-ops-members
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    members:
+    - role: maintainer
+      username: AbstractVersion
+    - role: member
+      username: meter-peter
+    - role: member
+      username: dfourakis
+    teamIdSelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubecore-ops
+# ---
+# apiVersion: team.github.upbound.io/v1alpha1
+# kind: Members
+# metadata:
+#   annotations:
+#     meta.upbound.io/example-id: team/v1alpha1/members
+#   labels:
+#     testing.upbound.io/example-name: kubecore-buisness-members
+#   name: kubecore-buisness-members
+# spec:
+#   providerConfigRef:
+#     name: github-default
+#   forProvider:
+#     members:
+#     - role: maintainer
+#       username: AbstractVersion
+#     - role: member
+#       username: gdom-nvcr
+#     teamIdSelector:
+#       matchLabels:
+#         testing.upbound.io/example-name: kubecore-buisness
+---
+apiVersion: team.github.upbound.io/v1alpha1
+kind: Members
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/members
+  labels:
+    testing.upbound.io/example-name: kubecore-software-members
+  name: kubecore-software-members
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    members:
+    - role: maintainer
+      username: meter-peter
+    - role: member
+      username: dfourakis
+    teamIdSelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubecore-software
+---
+
+apiVersion: team.github.upbound.io/v1alpha1
+kind: TeamRepository
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/teamrepository
+  labels:
+    testing.upbound.io/example-name: kubecore
+  name: kubecore
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    # 'pull', 'triage', 'push', 'maintain', 'admin'
+    permission: triage
+    repositorySelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubeproject-template
+    teamIdSelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubecore
+---
+
+apiVersion: team.github.upbound.io/v1alpha1
+kind: TeamRepository
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/teamrepository
+  labels:
+    testing.upbound.io/example-name: kubecore-software
+  name: kubecore-software
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    # 'pull', 'triage', 'push', 'maintain', 'admin'
+    permission: maintain
+    repositorySelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubeproject-template
+    teamIdSelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubecore-software
+---
+
+apiVersion: team.github.upbound.io/v1alpha1
+kind: TeamRepository
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/teamrepository
+  labels:
+    testing.upbound.io/example-name: kubecore-ops
+  name: kubecore-ops
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    # 'pull', 'triage', 'push', 'maintain', 'admin'
+    permission: admin
+    repositorySelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubeproject-template
+    teamIdSelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubecore-ops
+# ---
+
+# apiVersion: team.github.upbound.io/v1alpha1
+# kind: TeamRepository
+# metadata:
+#   annotations:
+#     meta.upbound.io/example-id: team/v1alpha1/teamrepository
+#   labels:
+#     testing.upbound.io/example-name: kubecore-buisness
+#   name: kubecore-buisness
+# spec:
+#   providerConfigRef:
+#     name: github-default
+#   forProvider:
+#     # 'pull', 'triage', 'push', 'maintain', 'admin'
+#     permission: triage
+#     repositorySelector:
+#       matchLabels:
+#         testing.upbound.io/example-name: kubeproject-template
+#     teamIdSelector:
+#       matchLabels:
+#         testing.upbound.io/example-name: kubecore-buisness
+---
+apiVersion: repo.github.upbound.io/v1alpha1
+kind: RepositoryWebhook
+metadata:
+  name: kubeproject-template-gitops-webhook
+spec:
+  forProvider:
+    # Reference the repository we defined earlier
+    repositoryRef:
+      name: kubeproject-template-ref
+    
+    # List of events to send to webhook - at minimum we need push events
+    events:
+      - "push"
+      - "pull_request"  # Optional, include if you want PR events too
+    
+    # Active state of webhook
+    active: true
+    
+    # Configuration for the webhook
+    configuration:
+      - contentType: "json"
+        insecureSsl: false  # Set to true only if your webhook endpoint uses self-signed certs
+        urlSecretRef:
+          key: url
+          name: gitops-promoter-webhook-url
+          namespace: promoter-system # Match the namespace of your secret
+  
+  providerConfigRef:
+    name: github-default
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: gitops-promoter-webhook-url
+  namespace: promoter-system  # Adjust namespace as needed
+type: Opaque
+stringData:
+  url: "https://promoter-whoo.test.novelcore.eu"  # Replace with your actual GitOps Promoter ingress URL
+---
+# argocd webhook
+apiVersion: repo.github.upbound.io/v1alpha1
+kind: RepositoryWebhook
+metadata:
+  name: kubeproject-template-argocd-webhook
+spec:
+  forProvider:
+    repositoryRef:
+      name: kubeproject-template-ref
+    
+    # Events to trigger the webhook - at minimum we need push events
+    events:
+      - "push"
+      - "pull_request"  # Optional
+    
+    active: true
+    
+    configuration:
+      - contentType: "json"  # IMPORTANT: Must be json for ArgoCD
+        insecureSsl: false
+        # URL to your ArgoCD instance webhook endpoint
+        urlSecretRef:
+          key: url
+          name: argocd-webhook-url
+          namespace: argocd
+        # Optional but recommended: webhook secret
+        secretSecretRef:
+          key: secret
+          name: argocd-webhook-secret
+          namespace: argocd
+  
+  providerConfigRef:
+    name: github-default
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: argocd-webhook-url
+  namespace: argocd
+type: Opaque
+stringData:
+  url: "http://argocd.test.novelcore.eu/api/webhook"  # Replace with your ArgoCD URL
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: argocd-webhook-secret
+  namespace: argocd
+type: Opaque
+stringData:
+  secret: "1feed82cbc6b9f99ee016cde32de8389"  # Same secret you added to ArgoCD

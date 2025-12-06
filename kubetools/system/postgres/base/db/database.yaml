@@ -1,0 +1,167 @@
+apiVersion: pgv2.percona.com/v2
+kind: PerconaPGCluster
+metadata:
+  annotations:
+    current-primary: release-q2-db
+  labels:
+    app.kubernetes.io/instance: release-q2-db
+    # app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: release-q2-db
+    app.kubernetes.io/version: 2.5.0
+    crunchy-pgha-scope: release-q2-db
+    deployment-name: release-q2-db
+    # helm.sh/chart: release-q2-db-2.5.0
+    name: release-q2-db
+    pg-cluster: release-q2-db
+    pgo-version: 2.5.0
+    pgouser: admin
+  name: release-q2-db
+  # namespace: percona-demo
+spec:
+  backups:
+    pgbackrest:
+      image: percona/percona-postgresql-operator:2.5.0-ppg16.4-pgbackrest2.53-1
+      manual:
+        options:
+        - --type=full
+        repoName: repo1
+      repoHost:
+        # affinity:
+        #   podAntiAffinity:
+        #     preferredDuringSchedulingIgnoredDuringExecution:
+        #     - podAffinityTerm:
+        #         labelSelector:
+        #           matchLabels:
+        #             postgres-operator.crunchydata.com/data: pgbackrest
+        #         topologyKey: kubernetes.io/hostname
+        #       weight: 1
+        # affinity:
+        #   nodeAffinity:
+        #     requiredDuringSchedulingIgnoredDuringExecution:
+        #       nodeSelectorTerms:
+        #       - matchExpressions:
+        #         - key: kubenv.io/nodetype
+        #           operator: In
+        #           values:
+        #           - db
+        #   podAntiAffinity:
+        #     requiredDuringSchedulingIgnoredDuringExecution:
+        #     - labelSelector:
+        #         matchLabels:
+        #           postgres-operator.crunchydata.com/data: pgbackrest
+        #         matchExpressions:
+        #         - key: topology.kubernetes.io/zone
+        #           operator: In
+        #           values:
+        #           - "0"
+        #           - "1"
+        #           - "2"
+        #       topologyKey: "kubernetes.io/zone"
+        priorityClassName: system-node-critical
+      repos:
+      - name: repo1
+        schedules:
+          full: 0 0 * * 6
+        volume:
+          volumeClaimSpec:
+            accessModes:
+            - ReadWriteOnce
+            storageClassName: ebs-gen
+            resources:
+              requests:
+                storage: 5Gi
+    # Removed trackLatestRestorableTime
+  crVersion: 2.5.0
+  image: percona/percona-postgresql-operator:2.5.0-ppg16.4-postgres
+  imagePullPolicy: Always
+  instances:
+  - name: instance1
+    replicas: 1
+    dataVolumeClaimSpec:
+      accessModes:
+      - ReadWriteOnce
+      storageClassName: ebs-gen
+      resources:
+        requests:
+          storage: 15Gi
+    resources:
+      limits:
+        cpu: "2"
+        memory: "4Gi"
+      requests:
+        cpu: "1"
+        memory: "2Gi"
+    # affinity:
+    #   nodeAffinity:
+    #     requiredDuringSchedulingIgnoredDuringExecution:
+    #       nodeSelectorTerms:
+    #       - matchExpressions:
+    #         - key: kubenv.io/nodetype
+    #           operator: In
+    #           values:
+    #           - db
+    #   podAntiAffinity:
+    #     requiredDuringSchedulingIgnoredDuringExecution:
+    #     - labelSelector:
+    #         matchLabels:
+    #           postgres-operator.crunchydata.com/data: postgres
+    #         matchExpressions:
+    #         - key: topology.kubernetes.io/zone
+    #           operator: In
+    #           values:
+    #           - "0"
+    #           - "1"
+    #           - "2"
+    #       topologyKey: "kubernetes.io/zone"
+  openshift: false
+  pause: false
+  pmm:
+    enabled: false
+    image: percona/pmm-client:2.43.1
+    # Removed querySource
+    secret: release-q2-db-pmm-secret
+    serverHost: monitoring-service
+  port: 5432
+  postgresVersion: 16
+  users:
+  - databases:
+    - release-q2-db
+    name: release-q2-db
+    options: SUPERUSER        # Grants admin privileges to the user
+  proxy:
+    pgBouncer:
+      # affinity:
+      #   nodeAffinity:
+      #     requiredDuringSchedulingIgnoredDuringExecution:
+      #       nodeSelectorTerms:
+      #       - matchExpressions:
+      #         - key: kubenv.io/nodetype
+      #           operator: In
+      #           values:
+      #           - db
+      #   podAntiAffinity:
+      #     requiredDuringSchedulingIgnoredDuringExecution:
+      #     - labelSelector:
+      #         matchLabels:
+      #           postgres-operator.crunchydata.com/role: pgbouncer
+      #         matchExpressions:
+      #         - key: topology.kubernetes.io/zone
+      #           operator: In
+      #           values:
+      #           - "0"
+      #           - "1"
+      #           - "2"
+      #       topologyKey: "kubernetes.io/zone"
+      exposeSuperusers: true
+      image: percona/percona-postgresql-operator:2.5.0-ppg16.4-pgbouncer1.23.1
+      replicas: 1
+      resources:
+        limits:
+          cpu: "500m"
+          memory: "1Gi"
+        requests:
+          cpu: "200m"
+          memory: "512Mi"
+  standby:
+    enabled: false
+  unmanaged: false

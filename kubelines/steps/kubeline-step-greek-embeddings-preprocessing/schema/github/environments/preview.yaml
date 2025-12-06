@@ -1,0 +1,150 @@
+# Preview Environment Definition
+apiVersion: repo.github.upbound.io/v1alpha1
+kind: Environment
+metadata:
+  annotations:
+    meta.upbound.io/example-id: repo/v1alpha1/environment
+  labels:
+    app.name: kubeapp-python-rc-demo
+    environment.type: preview
+    testing.upbound.io/example-name: kubeapp-python-rc-demo  # Keep this for compatibility
+  name: kubeapp-python-rc-demo-preview
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    environment: preview  # Just the environment name, not the full external name
+    # Use direct reference to avoid selector resolution issues
+    repositoryRef:
+      name: kubeapp-python-rc-demo
+    deploymentBranchPolicy:
+    - customBranchPolicies: true
+      protectedBranches: false  # Allow any branch for preview
+    preventSelfReview: false    # Allow self-review for preview environments
+    waitTimer: 0               # No wait timer for preview
+    # Optional: Add reviewers if needed for preview approvals
+    # reviewers:
+    # - teams:
+    #   - "your-team-slug"
+    # - users:
+    #   - "username"
+
+---
+# Deployment Policy for Preview Environment - Allow all feature branches
+apiVersion: repo.github.upbound.io/v1alpha1
+kind: EnvironmentDeploymentPolicy
+metadata:
+  annotations:
+    meta.upbound.io/example-id: repo/v1alpha1/environmentdeploymentpolicy
+  labels:
+    app.name: kubeapp-python-rc-demo
+    environment.type: preview
+  name: kubeapp-python-rc-demo-preview-policy
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    branchPattern: "feature/*"  # Allow feature branches
+    environment: preview        # Direct environment name - no references
+    repository: kubeapp-python-rc-demo  # Direct repository name - no references
+
+---
+# Additional deployment policy for bug/bugfix branches
+apiVersion: repo.github.upbound.io/v1alpha1
+kind: EnvironmentDeploymentPolicy
+metadata:
+  annotations:
+    meta.upbound.io/example-id: repo/v1alpha1/environmentdeploymentpolicy
+  labels:
+    app.name: kubeapp-python-rc-demo
+    environment.type: preview
+  name: kubeapp-python-rc-demo-preview-policy-bugs
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    branchPattern: "bug*/*"     # Allow bug/bugfix branches
+    environment: preview        # Direct environment name - no references
+    repository: kubeapp-python-rc-demo  # Direct repository name - no references
+
+---
+# Additional deployment policy for breaking changes branches
+apiVersion: repo.github.upbound.io/v1alpha1
+kind: EnvironmentDeploymentPolicy
+metadata:
+  annotations:
+    meta.upbound.io/example-id: repo/v1alpha1/environmentdeploymentpolicy
+  labels:
+    app.name: kubeapp-python-rc-demo
+    environment.type: preview
+  name: kubeapp-python-rc-demo-preview-policy-breaking
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    branchPattern: "breaking/*" # Allow breaking change branches
+    environment: preview        # Direct environment name - no references
+    repository: kubeapp-python-rc-demo  # Direct repository name - no references
+
+---
+# Environment Variables for Preview
+apiVersion: actions.github.upbound.io/v1alpha1
+kind: EnvironmentVariable
+metadata:
+  annotations:
+    meta.upbound.io/example-id: actions/v1alpha1/environmentvariable
+  labels:
+    app.name: kubeapp-python-rc-demo
+    environment.type: preview
+  name: kubeapp-python-rc-demo-preview-env-var
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    environment: preview  # Direct environment name
+    repository: kubeapp-python-rc-demo  # Direct repository name
+    variableName: ENVIRONMENT_TYPE
+    value: preview
+
+---
+# Environment Variable for Base Domain
+apiVersion: actions.github.upbound.io/v1alpha1
+kind: EnvironmentVariable
+metadata:
+  annotations:
+    meta.upbound.io/example-id: actions/v1alpha1/environmentvariable
+  labels:
+    app.name: kubeapp-python-rc-demo
+    environment.type: preview
+  name: kubeapp-python-rc-demo-preview-domain-var
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    environment: preview  # Direct environment name
+    repository: kubeapp-python-rc-demo  # Direct repository name
+    variableName: BASE_ENVIRONMENT_DOMAIN
+    value: "preview.release-q2-2025-workflows.kubecore.eu"  # Replace with your actual domain
+
+---
+# Optional: Environment Secrets (if needed)
+# apiVersion: actions.github.upbound.io/v1alpha1
+# kind: EnvironmentSecret
+# metadata:
+#   annotations:
+#     meta.upbound.io/example-id: actions/v1alpha1/environmentsecret
+#   labels:
+#     app.name: kubeapp-python-rc-demo
+#     environment.type: preview
+#   name: kubeapp-python-rc-demo-preview-secret
+# spec:
+#   providerConfigRef:
+#     name: github-default
+#   forProvider:
+#     environment: preview  # Direct environment name
+#     repository: kubeapp-python-rc-demo  # Direct repository name
+#     secretName: PREVIEW_SECRET
+#     plaintextValueSecretRef:
+#       key: preview-secret-value
+#       name: preview-secrets
+#       namespace: upbound-system

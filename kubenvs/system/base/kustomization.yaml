@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+- system-core.yaml
+# - system-tools.yaml
+- system-providers.yaml
+- system-provider-config.yaml
+# - system-observability.yaml
+- system-data.yaml
+# - schema-application.yaml

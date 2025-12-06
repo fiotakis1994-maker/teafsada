@@ -1,0 +1,22 @@
+[
+  {
+    "op": "replace",
+    "path": "/spec/rules/0/host",
+    "value": "kubeapp-python-rc-demo.staging.release-q2-2025-workflows.kubecore.eu"
+  },
+  {
+      "op": "replace",
+      "path": "/spec/tls/0/hosts/0",
+      "value": "kubeapp-python-rc-demo.staging.release-q2-2025-workflows.kubecore.eu"
+  },
+  {
+      "op": "replace",
+      "path": "/spec/tls/0/secretName",
+      "value": "kubeapp-python-rc-demo.staging.release-q2-2025-workflows.kubecore.eu"
+  },
+  {
+      "op": "replace",
+      "path":  "/metadata/labels/kubenv",
+      "value": "staging"
+  }
+]

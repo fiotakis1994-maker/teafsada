@@ -1,0 +1,912 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: githubprojects.github.crossplane.io
+  labels:
+    provider: github
+    service: teams-repositories
+spec:
+  writeConnectionSecretsToNamespace: crossplane-system
+  compositeTypeRef:
+    apiVersion: github.crossplane.io/v1alpha1
+    kind: XGitHubProject
+  mode: Pipeline
+  pipeline:
+  - step: patch-and-transform
+    functionRef:
+      name: function-patch-and-transform
+    input:
+      apiVersion: pt.fn.crossplane.io/v1beta1
+      kind: Resources
+      resources:
+      # Team Members resources - define these FIRST in the sequence
+      # Team Members - Software Team
+      - name: team-members-software
+        base:
+          apiVersion: team.github.upbound.io/v1alpha1
+          kind: Members
+          metadata:
+            annotations:
+              meta.upbound.io/example-id: team/v1alpha1/members
+            labels:
+              kubecore.eu/kubeproject: ""
+              kubecore.eu/part-of: "schema"
+              testing.upbound.io/example-name: ""
+              # Lower deletion order (delete FIRST)
+              kubecore.eu/deletion-order: "0"
+          spec:
+            providerConfigRef:
+              name: github-default
+            # Change to Orphan - don't try to delete through GitHub API
+            deletionPolicy: Orphan
+            forProvider:
+              members: []
+              teamIdSelector:
+                matchLabels:
+                  testing.upbound.io/example-name: ""
+        patches:
+        # Set name in labels
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: metadata.labels[kubecore.eu/kubeproject]
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-software-members"
+          toFieldPath: metadata.name
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-software-members"
+          toFieldPath: metadata.labels[testing.upbound.io/example-name]
+        # Set team selector reference
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-software"
+          toFieldPath: spec.forProvider.teamIdSelector.matchLabels[testing.upbound.io/example-name]
+        # Set members array
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.teamMembers.software
+          toFieldPath: spec.forProvider.members
+        # Set providerConfigRef if specified
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.providerConfigRef
+          toFieldPath: spec.providerConfigRef.name
+
+      # Team Members - Ops Team
+      - name: team-members-ops
+        base:
+          apiVersion: team.github.upbound.io/v1alpha1
+          kind: Members
+          metadata:
+            annotations:
+              meta.upbound.io/example-id: team/v1alpha1/members
+            labels:
+              kubecore.eu/kubeproject: ""
+              kubecore.eu/part-of: "schema"
+              testing.upbound.io/example-name: ""
+              # Lower deletion order (delete FIRST)
+              kubecore.eu/deletion-order: "0"
+          spec:
+            providerConfigRef:
+              name: github-default
+            # Change to Orphan - don't try to delete through GitHub API
+            deletionPolicy: Orphan
+            forProvider:
+              members: []
+              teamIdSelector:
+                matchLabels:
+                  testing.upbound.io/example-name: ""
+        patches:
+        # Set name in labels
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: metadata.labels[kubecore.eu/kubeproject]
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-ops-members"
+          toFieldPath: metadata.name
+        # Set name in labels
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-ops-members"
+          toFieldPath: metadata.labels[testing.upbound.io/example-name]
+        # Set team selector reference
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-ops"
+          toFieldPath: spec.forProvider.teamIdSelector.matchLabels[testing.upbound.io/example-name]
+        # Set members array
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.teamMembers.ops
+          toFieldPath: spec.forProvider.members
+        # Set providerConfigRef if specified
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.providerConfigRef
+          toFieldPath: spec.providerConfigRef.name
+
+      # Team Members - Business Team
+      - name: team-members-business
+        base:
+          apiVersion: team.github.upbound.io/v1alpha1
+          kind: Members
+          metadata:
+            annotations:
+              meta.upbound.io/example-id: team/v1alpha1/members
+            labels:
+              kubecore.eu/kubeproject: ""
+              kubecore.eu/part-of: "schema"
+              testing.upbound.io/example-name: ""
+              # Lower deletion order (delete FIRST)
+              kubecore.eu/deletion-order: "0"
+          spec:
+            providerConfigRef:
+              name: github-default
+            # Change to Orphan - don't try to delete through GitHub API
+            deletionPolicy: Orphan
+            forProvider:
+              members: []
+              teamIdSelector:
+                matchLabels:
+                  testing.upbound.io/example-name: ""
+        patches:
+        # Set name in labels
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: metadata.labels[kubecore.eu/kubeproject]
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-business-members"
+          toFieldPath: metadata.name
+        # Set name in labels
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-business-members"
+          toFieldPath: metadata.labels[testing.upbound.io/example-name]
+        # Set team selector reference
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-business"
+          toFieldPath: spec.forProvider.teamIdSelector.matchLabels[testing.upbound.io/example-name]
+        # Set members array
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.teamMembers.business
+          toFieldPath: spec.forProvider.members
+        # Set providerConfigRef if specified
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.providerConfigRef
+          toFieldPath: spec.providerConfigRef.name
+
+      # Repository team permissions resources - define these SECOND
+      # Main team repository permissions
+      - name: team-repository-main
+        base:
+          apiVersion: team.github.upbound.io/v1alpha1
+          kind: TeamRepository
+          metadata:
+            annotations:
+              meta.upbound.io/example-id: teamrepository/v1alpha1/teamrepository
+            labels:
+              kubecore.eu/kubeproject: ""
+              kubecore.eu/part-of: "schema"
+              testing.upbound.io/example-name: ""
+              # Delete second after team members
+              kubecore.eu/deletion-order: "10"
+          spec:
+            providerConfigRef:
+              name: github-default
+            # Using Delete policy, which is supported
+            deletionPolicy: Delete
+            forProvider:
+              permission: triage
+              repository: ""
+              teamIdSelector:
+                matchLabels:
+                  testing.upbound.io/example-name: ""
+        patches:
+        # Set repository name
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: metadata.name
+          # labels
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: metadata.labels[kubecore.eu/kubeproject]
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: metadata.labels[testing.upbound.io/example-name]
+        # Set repository name
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: spec.forProvider.repository
+        # Set team selector reference
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: spec.forProvider.teamIdSelector.matchLabels[testing.upbound.io/example-name]
+        # Set providerConfigRef if specified
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.providerConfigRef
+          toFieldPath: spec.providerConfigRef.name
+
+      # Software team repository permissions
+      - name: team-repository-software
+        base:
+          apiVersion: team.github.upbound.io/v1alpha1
+          kind: TeamRepository
+          metadata:
+            annotations:
+              meta.upbound.io/example-id: teamrepository/v1alpha1/teamrepository
+            labels:
+              kubecore.eu/kubeproject: ""
+              kubecore.eu/part-of: "schema"
+              testing.upbound.io/example-name: ""
+              # Delete second after team members
+              kubecore.eu/deletion-order: "10"
+          spec:
+            providerConfigRef:
+              name: github-default
+            # Using Delete policy, which is supported
+            deletionPolicy: Delete
+            forProvider:
+              permission: maintain
+              repository: ""
+              teamIdSelector:
+                matchLabels:
+                  testing.upbound.io/example-name: ""
+                  kubecore.eu/team-type: software
+        patches:
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-software"
+          toFieldPath: metadata.name
+        # Set repository name
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: spec.forProvider.repository
+          # kubeproject label
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: metadata.labels[kubecore.eu/kubeproject]
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-software"
+          toFieldPath: metadata.labels[testing.upbound.io/example-name]
+        # Set team selector reference
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-software"
+          toFieldPath: spec.forProvider.teamIdSelector.matchLabels[testing.upbound.io/example-name]
+        # Set providerConfigRef if specified
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.providerConfigRef
+          toFieldPath: spec.providerConfigRef.name
+
+      # Ops team repository permissions
+      - name: team-repository-ops
+        base:
+          apiVersion: team.github.upbound.io/v1alpha1
+          kind: TeamRepository
+          metadata:
+            annotations:
+              meta.upbound.io/example-id: teamrepository/v1alpha1/teamrepository
+            labels:
+              kubecore.eu/kubeproject: ""
+              kubecore.eu/part-of: "schema"
+              testing.upbound.io/example-name: ""
+              # Delete second after team members
+              kubecore.eu/deletion-order: "10"
+          spec:
+            providerConfigRef:
+              name: github-default
+            # Using Delete policy, which is supported
+            deletionPolicy: Delete
+            forProvider:
+              permission: admin
+              repository: ""
+              teamIdSelector:
+                matchLabels:
+                  testing.upbound.io/example-name: ""
+                  kubecore.eu/team-type: ops
+        patches:
+        # Set name in labels
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: metadata.labels[kubecore.eu/kubeproject]
+        # Set repository name
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: spec.forProvider.repository
+        # Set team label reference
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-ops"
+          toFieldPath: metadata.name
+        # Set team label reference
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-ops"
+          toFieldPath: metadata.labels[testing.upbound.io/example-name]
+        # Set team selector reference
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-ops"
+          toFieldPath: spec.forProvider.teamIdSelector.matchLabels[testing.upbound.io/example-name]
+        # Set providerConfigRef if specified
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.providerConfigRef
+          toFieldPath: spec.providerConfigRef.name
+
+      # Business team repository permissions
+      - name: team-repository-business
+        base:
+          apiVersion: team.github.upbound.io/v1alpha1
+          kind: TeamRepository
+          metadata:
+            annotations:
+              meta.upbound.io/example-id: teamrepository/v1alpha1/teamrepository
+            labels:
+              kubecore.eu/kubeproject: ""
+              kubecore.eu/part-of: "schema"
+              testing.upbound.io/example-name: ""
+              # Delete second after team members
+              kubecore.eu/deletion-order: "10"
+          spec:
+            providerConfigRef:
+              name: github-default
+            # Using Delete policy, which is supported
+            deletionPolicy: Delete
+            forProvider:
+              permission: triage
+              repository: ""
+              teamIdSelector:
+                matchLabels:
+                  testing.upbound.io/example-name: ""
+                  kubecore.eu/team-type: business
+        patches:
+        # Set repository name
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: spec.forProvider.repository
+        # Set repository name
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: metadata.labels[kubecore.eu/kubeproject]
+        # Set team selector reference
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-business"
+          toFieldPath: metadata.name
+        # Set team selector reference
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-business"
+          toFieldPath: metadata.labels[testing.upbound.io/example-name]
+        # Set team selector reference
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-business"
+          toFieldPath: spec.forProvider.teamIdSelector.matchLabels[testing.upbound.io/example-name]
+        # Set providerConfigRef if specified
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.providerConfigRef
+          toFieldPath: spec.providerConfigRef.name
+
+      # Team resources - define these THIRD
+      # Software team
+      - name: team-software
+        base:
+          apiVersion: team.github.upbound.io/v1alpha1
+          kind: Team
+          metadata:
+            annotations:
+              meta.upbound.io/example-id: team/v1alpha1/team
+            labels:
+              kubecore.eu/kubeproject: ""
+              kubecore.eu/part-of: "schema"
+              testing.upbound.io/example-name: ""
+              kubecore.eu/team-type: software
+              # Delete third, after repos permissions and team members
+              kubecore.eu/deletion-order: "20"
+          spec:
+            providerConfigRef:
+              name: github-default
+            # Using Delete policy, which is supported
+            deletionPolicy: Delete
+            forProvider:
+              description: ""
+              name: ""
+              parentTeamId: "12972070"
+              privacy: closed
+        patches:
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-software"
+          toFieldPath: metadata.name
+        # Set team name from projectName
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-software"
+          toFieldPath: metadata.labels[testing.upbound.io/example-name]
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: metadata.labels[kubecore.eu/kubeproject]
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-software"
+          toFieldPath: spec.forProvider.name
+        # Set team description
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s software team"
+          toFieldPath: spec.forProvider.description
+        # Make this team a child of the main project team
+        - type: FromCompositeFieldPath
+          fromFieldPath: status.mainTeamID
+          toFieldPath: spec.forProvider.parentTeamId
+        # Set providerConfigRef if specified
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.providerConfigRef
+          toFieldPath: spec.providerConfigRef.name
+        # Store the team ID
+        - type: ToCompositeFieldPath
+          fromFieldPath: status.atProvider.id
+          toFieldPath: status.teamIDs.software
+
+      # Ops team
+      - name: team-ops
+        base:
+          apiVersion: team.github.upbound.io/v1alpha1
+          kind: Team
+          metadata:
+            annotations:
+              meta.upbound.io/example-id: team/v1alpha1/team
+            labels:
+              kubecore.eu/kubeproject: ""
+              kubecore.eu/part-of: "schema"
+              testing.upbound.io/example-name: ""
+              kubecore.eu/team-type: ops
+              # Delete third, after repos permissions and team members
+              kubecore.eu/deletion-order: "20"
+          spec:
+            providerConfigRef:
+              name: github-default
+            # Using Delete policy, which is supported
+            deletionPolicy: Delete
+            forProvider:
+              description: ""
+              name: ""
+              parentTeamId: "12972070"
+              privacy: closed
+        patches:
+        # Set team name from projectName
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-ops"
+          toFieldPath: metadata.name
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-ops"
+          toFieldPath: metadata.labels[testing.upbound.io/example-name]
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: metadata.labels[kubecore.eu/kubeproject]
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-ops"
+          toFieldPath: spec.forProvider.name
+        # Set team description
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s operations team"
+          toFieldPath: spec.forProvider.description
+        # Make this team a child of the main project team
+        - type: FromCompositeFieldPath
+          fromFieldPath: status.mainTeamID
+          toFieldPath: spec.forProvider.parentTeamId
+        # Set providerConfigRef if specified
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.providerConfigRef
+          toFieldPath: spec.providerConfigRef.name
+        # Store the team ID
+        - type: ToCompositeFieldPath
+          fromFieldPath: status.atProvider.id
+          toFieldPath: status.teamIDs.ops
+
+      # Business team
+      - name: team-business
+        base:
+          apiVersion: team.github.upbound.io/v1alpha1
+          kind: Team
+          metadata:
+            annotations:
+              meta.upbound.io/example-id: team/v1alpha1/team
+            labels:
+              kubecore.eu/kubeproject: ""
+              kubecore.eu/part-of: "schema"
+              testing.upbound.io/example-name: ""
+              kubecore.eu/team-type: business
+              # Delete third, after repos permissions and team members
+              kubecore.eu/deletion-order: "20"
+          spec:
+            providerConfigRef:
+              name: github-default
+            # Using Delete policy, which is supported
+            deletionPolicy: Delete
+            forProvider:
+              description: ""
+              name: ""
+              parentTeamId: "12972070"
+              privacy: closed
+        patches:
+        # Set team name from projectName
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-business"
+          toFieldPath: metadata.name
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-business"
+          toFieldPath: metadata.labels[testing.upbound.io/example-name]
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: metadata.labels[kubecore.eu/kubeproject]
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s-business"
+          toFieldPath: spec.forProvider.name
+        # Set team description
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s business team"
+          toFieldPath: spec.forProvider.description
+        # Make this team a child of the main project team
+        - type: FromCompositeFieldPath
+          fromFieldPath: status.mainTeamID
+          toFieldPath: spec.forProvider.parentTeamId
+        # Set providerConfigRef if specified
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.providerConfigRef
+          toFieldPath: spec.providerConfigRef.name
+        # Store the team ID
+        - type: ToCompositeFieldPath
+          fromFieldPath: status.atProvider.id
+          toFieldPath: status.teamIDs.business
+
+      # Main team - define this FOURTH
+      - name: team-main
+        base:
+          apiVersion: team.github.upbound.io/v1alpha1
+          kind: Team
+          metadata:
+            annotations:
+              meta.upbound.io/example-id: team/v1alpha1/team
+              # Add annotation for custom cleanup controller
+              kubecore.eu/handles-members-cleanup: "true"
+            labels:
+              kubecore.eu/kubeproject: ""
+              kubecore.eu/part-of: "schema"
+              testing.upbound.io/example-name: ""
+              # Delete fourth, after all child teams
+              kubecore.eu/deletion-order: "30"
+          spec:
+            providerConfigRef:
+              name: github-default
+            # Using Delete policy, which is supported
+            deletionPolicy: Delete
+            forProvider:
+              description: ""
+              name: ""
+              parentTeamId: "12972099"
+              privacy: closed
+        patches:
+        # Set team name from projectName
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: metadata.name
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: metadata.labels[testing.upbound.io/example-name]
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: metadata.labels[kubecore.eu/kubeproject]
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: spec.forProvider.name
+        # Set team description
+        - type: CombineFromComposite
+          combine:
+            variables:
+            - fromFieldPath: spec.projectName
+            strategy: string
+            string:
+              fmt: "%s main team, enjoy 🍺"
+          toFieldPath: spec.forProvider.description
+        # Set parent team ID if specified
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.teamConfiguration.parentTeams.main
+          toFieldPath: spec.forProvider.parentTeamId
+        # Set providerConfigRef if specified
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.providerConfigRef
+          toFieldPath: spec.providerConfigRef.name
+        # Store the team ID to composite resource status for use by child teams
+        - type: ToCompositeFieldPath
+          fromFieldPath: status.atProvider.id
+          toFieldPath: status.mainTeamID
+        - type: ToCompositeFieldPath
+          fromFieldPath: status.atProvider.id
+          toFieldPath: status.teamIDs.main
+
+      # Repository - define this LAST
+      - name: repository
+        base:
+          apiVersion: repo.github.upbound.io/v1alpha1
+          kind: Repository
+          metadata:
+            annotations:
+              crossplane.io/external-name: ""
+            labels:
+              kubecore.eu/kubeproject: ""
+              kubecore.eu/part-of: "schema"
+              testing.upbound.io/example-name: ""
+              # Delete last, after all teams and permissions
+              kubecore.eu/deletion-order: "40"
+          spec:
+            forProvider:
+              description: ""
+              name: ""
+              template:
+              - includeAllBranches: true
+                owner: novelcore
+                repository: kubeproject-template
+              visibility: private
+            providerConfigRef:
+              name: github-default
+            # Using Delete policy, which is supported
+            deletionPolicy: Delete
+        patches:
+        # Set repository name from projectName
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: metadata.name
+        # Set repository name from projectName
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: metadata.annotations[crossplane.io/external-name]
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: metadata.labels[testing.upbound.io/example-name]
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: metadata.labels[kubecore.eu/kubeproject]
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectName
+          toFieldPath: spec.forProvider.name
+        # Set repository description
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.description
+          toFieldPath: spec.forProvider.description
+        # Set visibility
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.visibility
+          toFieldPath: spec.forProvider.visibility
+        # Set template repository properties if specified
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.templateRepository.owner
+          toFieldPath: spec.forProvider.template[0].owner
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.templateRepository.repository
+          toFieldPath: spec.forProvider.template[0].repository
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.templateRepository.includeAllBranches
+          toFieldPath: spec.forProvider.template[0].includeAllBranches
+        # Set providerConfigRef if specified
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.providerConfigRef
+          toFieldPath: spec.providerConfigRef.name
+
+  - step: detect-readiness
+    functionRef:
+      name: crossplane-contrib-function-auto-ready
+
+  - step: sequence-resources
+    functionRef:
+      name: crossplane-contrib-function-sequencer
+    input:
+      apiVersion: sequencer.fn.crossplane.io/v1beta1
+      kind: Input
+      # Make sure to respect deletion order
+      config:
+        respectDeletionOrder: true
+        finalizerStrategy:
+          mode: Strict
+          # Updated cleanup rules - Members resources are Orphaned, not deleted
+          cleanupRules:
+          # TeamRepository resources have no dependencies since Members are orphaned
+          - resource: "team-repository-*"
+            waitFor: []
+          # Teams wait for TeamRepository to be deleted
+          - resource: "team-*"
+            waitFor: [ "team-repository-*" ]
+          # Repository waits for all teams to be deleted
+          - resource: "repository"
+            waitFor: [ "team-*" ]
+      rules:
+      # Creation sequence (ordering for creation)
+      # Repository is created first
+      - sequence:
+        - repository
+        - team-main
+
+      # Main team must be ready before child teams
+      - sequence:
+        - team-main
+        - team-software
+      - sequence:
+        - team-main
+        - team-ops
+      - sequence:
+        - team-main
+        - team-business
+
+      # Teams must be ready before members are added
+      - sequence:
+        - team-software
+        - team-members-software
+      - sequence:
+        - team-ops
+        - team-members-ops
+      - sequence:
+        - team-business
+        - team-members-business
+
+      # Teams must be ready before repository permissions
+      - sequence:
+        - team-main
+        - team-repository-main
+      - sequence:
+        - team-software
+        - team-repository-software
+      - sequence:
+        - team-ops
+        - team-repository-ops
+      - sequence:
+        - team-business
+        - team-repository-business
+
+      # Updated deletion sequence - removing Members from sequence
+      - deletionSequence:
+        # First delete repository permissions
+        - team-repository-software
+        - team-repository-ops
+        - team-repository-business
+        - team-repository-main
+
+        # Then delete child teams (which will automatically remove members in GitHub)
+        - team-software
+        - team-ops
+        - team-business
+
+        # Then delete parent team
+        - team-main
+
+        # Then delete repository
+        - repository

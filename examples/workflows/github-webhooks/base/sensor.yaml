@@ -1,0 +1,77 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Sensor
+metadata:
+  name: github-pr-sensor-wildcard
+  namespace: argo-events
+spec:
+  template:
+    serviceAccountName: sensor-service-account
+  dependencies:
+    - name: github-dep
+      eventSourceName: github-webhook-wildcard
+      eventName: demo-project-pr
+  triggers:
+    - template:
+        name: pr-workflow-trigger
+        k8s:
+          group: argoproj.io
+          version: v1alpha1
+          resource: workflows
+          operation: create
+          namespace: argo-events
+          source:
+            resource:
+              apiVersion: argoproj.io/v1alpha1
+              kind: Workflow
+              metadata:
+                generateName: pr-info-
+                namespace: argo-events
+              spec:
+                serviceAccountName: sensor-service-account  # Using the same service account
+                entrypoint: print-pr-info
+                arguments:
+                  parameters:
+                    - name: pr-number
+                      value: ""
+                    - name: pr-title
+                      value: ""
+                    - name: pr-url
+                      value: ""
+                    - name: pr-author
+                      value: ""
+                templates:
+                  - name: print-pr-info
+                    inputs:
+                      parameters:
+                        - name: pr-number
+                        - name: pr-title
+                        - name: pr-url
+                        - name: pr-author
+                    container:
+                      image: alpine:3.14
+                      command: ["/bin/sh", "-c"]
+                      args:
+                        - |
+                          echo "===== Pull Request Information ====="
+                          echo "PR Number: {{inputs.parameters.pr-number}}"
+                          echo "PR Title: {{inputs.parameters.pr-title}}"
+                          echo "PR URL: {{inputs.parameters.pr-url}}"
+                          echo "PR Author: {{inputs.parameters.pr-author}}"
+                          echo "======================================"
+          parameters:
+            - src:
+                dependencyName: github-dep
+                dataKey: body.pull_request.number
+              dest: spec.arguments.parameters.0.value
+            - src:
+                dependencyName: github-dep
+                dataKey: body.pull_request.title
+              dest: spec.arguments.parameters.1.value
+            - src:
+                dependencyName: github-dep
+                dataKey: body.pull_request.html_url
+              dest: spec.arguments.parameters.2.value
+            - src:
+                dependencyName: github-dep
+                dataKey: body.pull_request.user.login
+              dest: spec.arguments.parameters.3.value

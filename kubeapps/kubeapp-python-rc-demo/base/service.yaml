@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: kubeapp-python-rc-demo-svc
+  annotations:
+    # Argocd synch wave
+    argocd.argoproj.io/sync-wave: "0"
+  labels:
+    kubeapp: kubeapp-python-rc-demo
+    kubenv: base
+spec:
+  ports:
+  - name: http
+    port: 8000
+    protocol: TCP
+    targetPort: 8000
+  selector:
+    app: kubeapp-python-rc-demo

@@ -1,0 +1,152 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rollouts-demo
+  annotations:
+    # Argocd synch wave
+    argocd.argoproj.io/sync-wave: "0"
+  labels:
+    kubeapp: rollouts-demo
+    kubenv: base
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: rollouts-demo
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: rollouts-demo
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+    spec:
+      # ServiceAccountName: rollouts-demo-sa - Specifies which Kubernetes service account the pod should use for its identity and permissions when interacting with the Kubernetes API.
+      serviceAccountName: rollouts-demo-sa
+      # TerminationGracePeriodSeconds: 60 - Defines how long Kubernetes will wait for the pod to gracefully shut down (allowing it to finish processing requests) before forcefully killing it.
+      terminationGracePeriodSeconds: 60
+      # SecurityContext with runAsUser: 1000, runAsGroup: 3000, and fsGroup: 2000 - 
+      # Sets the security context for the container by specifying which user ID (1000), group ID (3000), and filesystem group (2000) the container processes will run as, providing an additional layer of security by not running as root.
+      # securityContext:
+      #   # fsGroup: 65532
+      #   runAsUser: 65532
+      #   runAsGroup: 65532
+      containers:
+      - name: rollouts-demo
+        image: argoproj/rollouts-demo
+        # Overwrite of define start up command
+        # command: ["sh", "-c", "while true; do sleep 30; done"]
+
+        # Define security profile of user executing the container process
+        securityContext:
+          allowPrivilegeEscalation: false
+          # capabilities:
+          #   # drop: ["ALL"]
+          #   add: ["NET_BIND_SERVICE"]  # Only need this one
+          # readOnlyRootFilesystem: true
+          # runAsNonRoot: true
+          privileged: false
+        #   capabilities:
+        #     add:
+        #     - ALL
+        #   runAsNonRoot: false
+        #   allowPrivilegeEscalation: true
+
+        # define container ports and traffic type
+        ports:
+        - name: http
+          containerPort: 8080
+          protocol: TCP
+
+        # compose environment variables from secret & configmap
+        envFrom:
+        - configMapRef:
+            name: rollouts-demo-config
+        - secretRef:
+            name: rollouts-demo-secret
+
+        # Add volumes if needed
+        volumeMounts:
+        - name: nginx-cache
+          mountPath: /var/cache/nginx
+        - name: nginx-run
+          mountPath: /var/run
+        - name: nginx-tmp
+          mountPath: /tmp
+        # Define when the pod is ready
+        readinessProbe:
+          httpGet:
+            path: /  # Adjust this to a path that your app responds to
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+
+        # Define when the pod is libe
+        livenessProbe:
+          httpGet:
+            path: /  # Adjust this to a path that your app responds to
+            port: http
+          initialDelaySeconds: 15
+          periodSeconds: 20
+          timeoutSeconds: 5
+          failureThreshold: 3
+
+        # Define pod resource requests & limits
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "100m"
+          limits:
+            memory: "128Mi"
+            cpu: "500m"
+
+      # Define volumes if any
+      volumes:
+      - name: nginx-cache
+        emptyDir: {}
+      - name: nginx-run
+        emptyDir: {}
+      - name: nginx-tmp
+        emptyDir: {}
+      # This is commonly used for high availability - spreading your application's pods across different nodes so if one node fails, your application continues running on other nodes.
+      affinity:
+        podAntiAffinity: # means "keep pods away from each other"
+          preferredDuringSchedulingIgnoredDuringExecution: # means "try to follow this rule if possible"
+          - weight: 100 # indicates how strongly to enforce this preference
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions: # looks for pods with label app: example-app
+                - key: app
+                  operator: In
+                  values:
+                  - rollouts-demo
+              topologyKey: kubernetes.io/hostname # means "consider each node as a separate topology"
+
+      # The deployment will be scheduled on node with this set of labels `kubenv.io/nodetype: kubeapp`
+      # nodeSelector:
+      #   kubenv.io/nodetype: kubeapp
+      
+      # Tolerations allow pods to be scheduled on nodes with matching taints
+      # This means the pod will tolerate (can be scheduled on) nodes that have a taint with:
+
+      # key = "example-taint"
+      # value = "true"
+      # effect = "NoSchedule" (other nodes won't schedule new pods but existing pods keep running)
+      # Think of it like this: Taints are like "Do Not Enter" signs on nodes, and tolerations are like special passes that allow certain pods to ignore those signs.
+
+      # Without this toleration, pods would avoid nodes with this taint - it's commonly used for special nodes (like GPU nodes) or to reserve nodes for specific workloads.
+
+      # tolerations:
+      # - key: "example-taint"
+      #   operator: "Equal"
+      #   value: "true"
+      #   effect: "NoSchedule"
+      # imagePullSecrets:
+      # - name: registry-credentials

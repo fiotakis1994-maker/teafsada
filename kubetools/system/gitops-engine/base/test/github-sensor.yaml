@@ -1,0 +1,159 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Sensor
+metadata:
+  name: github-sensor
+  namespace: gitops-engine
+spec:
+  template:
+    serviceAccountName: sensor-service-account
+  dependencies:
+  - name: github-dep
+    eventSourceName: github-eventsource
+    eventName: default
+    filters:
+      data:
+      - path: headers.X-Github-Event
+        type: string
+        value:
+        - push
+        - pull_request
+        - deployment
+        - deployment_status
+  triggers:
+  # Trigger for push events
+  - template:
+      name: github-push-trigger
+      conditions: github-dep
+      k8s:
+        operation: create
+        source:
+          resource:
+            apiVersion: argoproj.io/v1alpha1
+            kind: Workflow
+            metadata:
+              generateName: github-push-
+              namespace: gitops-engine
+            spec:
+              serviceAccountName: sensor-service-account # This was missing!
+              entrypoint: process-push
+              arguments:
+                parameters:
+                - name: repo-name
+                - name: branch
+                - name: commit-sha
+                - name: commit-message
+                - name: pusher
+              templates:
+              - name: process-push
+                inputs:
+                  parameters:
+                  - name: repo-name
+                  - name: branch
+                  - name: commit-sha
+                  - name: commit-message
+                  - name: pusher
+                container:
+                  image: alpine:latest
+                  command: [ sh ]
+                  args:
+                  - -c
+                  - |
+                    echo "Push event received!"
+                    echo "Repository: {{inputs.parameters.repo-name}}"
+                    echo "Branch: {{inputs.parameters.branch}}"
+                    echo "Commit: {{inputs.parameters.commit-sha}}"
+                    echo "Message: {{inputs.parameters.commit-message}}"
+                    echo "Pusher: {{inputs.parameters.pusher}}"
+        parameters:
+        - src:
+            dependencyName: github-dep
+            dataKey: body.repository.name
+          dest: spec.arguments.parameters.0.value
+        - src:
+            dependencyName: github-dep
+            dataKey: body.ref
+            dataTemplate: "{{ .Input | regexp.Replace \"refs/heads/\" \"\" }}"
+          dest: spec.arguments.parameters.1.value
+        - src:
+            dependencyName: github-dep
+            dataKey: body.after
+          dest: spec.arguments.parameters.2.value
+        - src:
+            dependencyName: github-dep
+            dataKey: body.head_commit.message
+          dest: spec.arguments.parameters.3.value
+        - src:
+            dependencyName: github-dep
+            dataKey: body.pusher.name
+          dest: spec.arguments.parameters.4.value
+    filters:
+      data:
+      - path: headers.X-Github-Event
+        type: string
+        value:
+        - push
+
+  # Trigger for deployment status events
+  - template:
+      name: deployment-status-trigger
+      conditions: github-dep
+      k8s:
+        operation: create
+        source:
+          resource:
+            apiVersion: argoproj.io/v1alpha1
+            kind: Workflow
+            metadata:
+              generateName: github-deployment-status-
+              namespace: gitops-engine
+            spec:
+              serviceAccountName: sensor-service-account # This was missing!
+              entrypoint: process-deployment-status
+              arguments:
+                parameters:
+                - name: repo-name
+                - name: deployment-id
+                - name: state
+                - name: environment
+              templates:
+              - name: process-deployment-status
+                inputs:
+                  parameters:
+                  - name: repo-name
+                  - name: deployment-id
+                  - name: state
+                  - name: environment
+                container:
+                  image: alpine:latest
+                  command: [ sh ]
+                  args:
+                  - -c
+                  - |
+                    echo "Deployment status event received!"
+                    echo "Repository: {{inputs.parameters.repo-name}}"
+                    echo "Deployment ID: {{inputs.parameters.deployment-id}}"
+                    echo "State: {{inputs.parameters.state}}"
+                    echo "Environment: {{inputs.parameters.environment}}"
+        parameters:
+        - src:
+            dependencyName: github-dep
+            dataKey: body.repository.name
+          dest: spec.arguments.parameters.0.value
+        - src:
+            dependencyName: github-dep
+            dataKey: body.deployment.id
+          dest: spec.arguments.parameters.1.value
+        - src:
+            dependencyName: github-dep
+            dataKey: body.deployment_status.state
+          dest: spec.arguments.parameters.2.value
+        - src:
+            dependencyName: github-dep
+            dataKey: body.deployment.environment
+          dest: spec.arguments.parameters.3.value
+    filters:
+      data:
+      - path: headers.X-Github-Event
+        type: string
+        value:
+        - deployment_status

@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+    name: schema-example-db
+    namespace: argocd
+spec:
+    project: kubecore-system-dev
+    source:
+        repoURL: https://github.com/novelcore/release-q2-2025-workflows.git
+        targetRevision: HEAD
+        path: examples/cicd-pg-db
+    destination:
+        server: https://kubernetes.default.svc
+        namespace: everest
+    syncPolicy:
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+          - ApplyOutOfSyncOnly=true
+          - RespectIgnoreDifferences=true
+        automated:
+            prune: true
+            selfHeal: true

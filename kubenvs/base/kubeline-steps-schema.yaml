@@ -1,0 +1,57 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: kubeline-steps-schema
+  namespace: argocd
+  labels:
+    kubecore.eu/kubeproject: release-q2-2025-workflows
+    kubecore.eu/kubenv: base
+    kubecore.eu/part-of: system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  generators:
+  - list:
+      elements:
+      - name: kubeline-step-greek-embeddings-preprocessing
+  template:
+    metadata:
+      name: '{{name}}'
+      labels:
+        kubecore.eu/kubeproject: release-q2-2025-workflows
+        kubecore.eu/kubenv: base
+        kubecore.eu/part-of: kubeline
+        # kubecore.eu/kubeapp: '{{name}}'
+      annotations:
+        argocd.argoproj.io/sync-wave: "1"
+    spec:
+      project: release-q2-2025-workflows-apps-dev
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: 'promoter-system'
+      source:
+        repoURL: https://github.com/novelcore/release-q2-2025-workflows.git
+        path: 'kubelines/steps/{{name}}/schema'
+        targetRevision: 'HEAD'
+      syncPolicy:
+        syncOptions:
+        - CreateNamespace=true
+        - ApplyOutOfSyncOnly=true
+        - RespectIgnoreDifferences=true
+        automated:
+          prune: true
+          selfHeal: true
+      # Add ignoreDifferences to prevent Argo CD from reverting manual SHA updates
+      # ignoreDifferences:
+      # - group: promoter.argoproj.io
+      #   kind: CommitStatus
+      #   jsonPointers:
+      #   - /spec/sha
+      #   - /spec/phase
+      #   name: acceptance-test
+      # - group: promoter.argoproj.io
+      #   kind: CommitStatus
+      #   jsonPointers:
+      #   - /spec/sha
+      #   - /spec/phase
+      #   name: hcap

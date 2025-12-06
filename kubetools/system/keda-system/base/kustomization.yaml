@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: keda-system
+
+
+helmCharts:
+- name: keda
+  releaseName: keda-operator
+  repo: https://kedacore.github.io/charts
+  version: 2.17.0  # Use the same version as the controller
+  namespace: keda-system
+  valuesFile: values.yaml

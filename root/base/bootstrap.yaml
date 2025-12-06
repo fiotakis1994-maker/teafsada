@@ -1,0 +1,93 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: app-of-apps
+  namespace: argocd
+  labels:
+    kubecore.eu/kubeproject: release-q2-2025-workflows
+    kubecore.eu/kubenv: base
+    kubecore.eu/part-of: system
+spec:
+  generators:
+  - list:
+      elements:
+      - name: bootsrap
+        path: root/base
+        wave: "-1"
+      - name: system
+        path: kubenvs/system
+        wave: "-1"
+      - name: xrds
+        path: xrds/
+        wave: "-1"
+      - name: schema
+        path: root/gha-schema
+        wave: "-1"
+      - name: kubeapp-schema
+        path: kubenvs/base
+        wave: "-1"
+      - name: gitos-engine
+        path: kubetools/system/gitops-engine/overlays/dev
+        wave: "-1"
+      - name: aws-k8s-workflow
+        path: kubenvs/overlays/workflows
+        wave: "-1"
+  template:
+    metadata:
+      name: '{{name}}-base'
+      annotations:
+        argocd.argoproj.io/sync-wave: "{{wave}}"
+      labels:
+        kubecore.eu/kubeproject: release-q2-2025-workflows
+        kubecore.eu/kubenv: base
+        kubecore.eu/part-of: system
+    spec:
+      project: 'kubecore-system'
+      source:
+        repoURL: https://github.com/novelcore/release-q2-2025-workflows.git
+        path: '{{path}}'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: argocd
+
+      # CRITICAL: Add ignore differences to ALL generated Applications
+      # This is safe because we specify the exact ApplicationSet name (kubeapps-preview)
+      # Only the kubeapp-schema-base Application will actually manage this ApplicationSet
+      # Other Applications will ignore these rules since they don't manage kubeapps-preview
+      ignoreDifferences:
+      - group: argoproj.io
+        kind: ApplicationSet
+        name: kubeapps-preview
+        jsonPointers:
+        - /spec/generators/0/list/elements
+        - /spec/generators
+        - /metadata/resourceVersion
+        - /metadata/generation
+        - /status
+      # CRITICAL: Add ignore differences to ALL generated Applications
+      # This is safe because we specify the exact ApplicationSet name (kubeapps-preview)
+      # Only the kubeapp-schema-base Application will actually manage this ApplicationSet
+      # Other Applications will ignore these rules since they don't manage kubeapps-preview
+      # ignoreDifferences:
+      - kind: ConfigMap
+        name: processed-deployments
+        namespace: gitops-engine
+        jsonPointers:
+        - /data
+      - group: argoproj.io
+        kind: ApplicationSet
+        name: kubeapps-preview
+        managedFieldsManagers:
+        - argo-workflows-controller
+        - workflow-controller
+        - python-kubernetes
+        - kubernetes-python-client
+        - OpenAPI-Generator
+        - system:serviceaccount:gitops-engine:workflow-executor-sa
+
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+        - RespectIgnoreDifferences=true

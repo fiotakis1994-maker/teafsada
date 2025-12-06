@@ -1,0 +1,56 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: traefik
+
+
+helmCharts:
+- name: traefik
+  includeCRDs: true
+  releaseName: traefik
+  version: 35.0.0
+  repo: https://traefik.github.io/charts
+  valuesFile: values.default.yaml
+  namespace: traefik
+
+
+#TODO dynamic service name (traefik-in-cluster)
+# Add specific middleware or IngressClass resources
+resources:
+# # middlewares
+# - middleware/acme.yaml
+# - ingress-class/system-ingressclass.yaml
+# - ingress-class/app-ingressclass.yaml
+# issuers
+# - cluster-issuers/app-prod-issuer.yaml
+- cluster-issuers/sys-prod-issuer.yaml
+# - cluster-issuers/app-stage-issuer.yaml
+# - cluster-issuers/sys-stage-issuer.yaml
+
+# - test/test.yaml
+
+# patches:
+# - target:
+#     kind: Deployment
+#     name: traefik
+#   patch: |-
+#     - op: add
+#       path: "/spec/template/spec/containers/0/args/-"
+#       value: "--providers.kubernetesingress.ingressendpoint.publishedservice=traefik/traefik"
+# - patch: |-
+#     - op: replace
+#       path: /spec/ports/0
+#       value:
+#         name: web
+#         port: 80
+#         protocol: TCP
+#         targetPort: system
+#     - op: replace
+#       path: /spec/ports/1
+#       value:
+#         name: websecure
+#         port: 443
+#         protocol: TCP
+#         targetPort: systemsecure
+#   target:
+#     kind: Service
+#     name: traefik-system

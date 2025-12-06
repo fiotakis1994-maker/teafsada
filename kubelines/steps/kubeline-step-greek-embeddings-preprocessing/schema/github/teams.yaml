@@ -1,0 +1,80 @@
+---
+
+apiVersion: team.github.upbound.io/v1alpha1
+kind: TeamRepository
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/teamrepository
+  labels:
+    testing.upbound.io/example-name: release-q2-2025-workflows
+  name: release-q2-2025-workflows
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    # 'pull', 'triage', 'push', 'maintain', 'admin'
+    permission: triage
+    repositorySelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubeline-step-greek-embeddings-preprocessing
+    teamId: '13073043'
+---
+
+apiVersion: team.github.upbound.io/v1alpha1
+kind: TeamRepository
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/teamrepository
+  labels:
+    testing.upbound.io/example-name: release-q2-2025-workflows-software
+  name: release-q2-2025-workflows-software
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    # 'pull', 'triage', 'push', 'maintain', 'admin'
+    permission: maintain
+    repositorySelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubeline-step-greek-embeddings-preprocessing
+    teamId: '13073051'
+---
+
+apiVersion: team.github.upbound.io/v1alpha1
+kind: TeamRepository
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/teamrepository
+  labels:
+    testing.upbound.io/example-name: release-q2-2025-workflows-ops
+  name: release-q2-2025-workflows-ops
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    # 'pull', 'triage', 'push', 'maintain', 'admin'
+    permission: admin
+    repositorySelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubeline-step-greek-embeddings-preprocessing
+    teamId: '13073050'
+---
+
+apiVersion: team.github.upbound.io/v1alpha1
+kind: TeamRepository
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/teamrepository
+  labels:
+    testing.upbound.io/example-name: release-q2-2025-workflows-buisness
+  name: release-q2-2025-workflows-buisness
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    # 'pull', 'triage', 'push', 'maintain', 'admin'
+    permission: triage
+    repositorySelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubeline-step-greek-embeddings-preprocessing
+    teamId: '13073049'

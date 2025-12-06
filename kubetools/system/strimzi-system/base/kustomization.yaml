@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- strimzi-crds-0.45.0.yaml
+
+helmCharts:
+- name: strimzi-kafka-operator
+  releaseName: strimzi-kafka-operator
+  repo: https://strimzi.io/charts/
+  version: 0.45.0
+  namespace: strimzi-system
+  valuesFile: operator.values.yaml
+

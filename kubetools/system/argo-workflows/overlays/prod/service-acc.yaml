@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: argo-admin
+  namespace: argo-workflows
+  annotations:
+    # Make sure this exactly matches the group name from Zitadel
+    workflows.argoproj.io/rbac-rule: "'argocd_administrators' in groups"
+    workflows.argoproj.io/rbac-rule-precedence: "10"
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: argo-user
+  namespace: argo-workflows
+  annotations:
+    # Make sure this exactly matches the group name from Zitadel
+    workflows.argoproj.io/rbac-rule: "'argocd_user' in groups"
+    workflows.argoproj.io/rbac-rule-precedence: "5"
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: argo-readonly
+  namespace: argo-workflows
+  annotations:
+    # This will match all authenticated users who don't match other rules
+    # Make sure the rule evaluates to true for any authenticated user
+    workflows.argoproj.io/rbac-rule: "true"
+    workflows.argoproj.io/rbac-rule-precedence: "0"

@@ -1,0 +1,60 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: kubelines
+  namespace: argocd
+  labels:
+    kubecore.eu/kubeproject: release-q2-2025-workflows
+    kubecore.eu/kubenv: base
+    kubecore.eu/part-of: system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  generators:
+  - matrix:
+      generators:
+      - list:
+          # kubeline list with ID 'apps'
+          elements:
+            # - kubeapp: rollouts-demo
+            &kubelines
+            - kubeline: greek-embeddings-train 
+      - list:
+          # Environments list with ID 'kubenvs'
+          elements: &kubenvs
+            - kubenv: dev
+            - kubenv: staging
+            - kubenv: prod
+  template:
+    metadata:
+      name: '{{kubeline}}-{{kubenv}}'
+      labels:
+        kubecore.eu/kubeproject: release-q2-2025-workflows
+        kubecore.eu/kubenv: '{{kubenv}}'
+        kubecore.eu/part-of: kubelines
+        kubecore.eu/kubeline: '{{kubeline}}'
+      annotations:
+        argocd.argoproj.io/sync-wave: "1"
+    spec:
+      project: release-q2-2025-workflows-apps-{{kubenv}}
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: 'mlops-engine'
+      sourceHydrator:
+        drySource:
+          repoURL: https://github.com/novelcore/release-q2-2025-workflows.git
+          path: 'kubelines/workflows/{{kubeline}}/overlays/{{kubenv}}'
+          targetRevision: 'HEAD'
+        syncSource:
+          targetBranch: kubenv/kubeline/{{kubeline}}/{{kubenv}}
+          path: 'kubelines/workflows/{{kubeline}}/overlays/{{kubenv}}'
+        hydrateTo:
+          targetBranch: kubenv/kubeline/{{kubeline}}/{{kubenv}}-next
+      syncPolicy:
+        syncOptions:
+        - CreateNamespace=true
+        - ApplyOutOfSyncOnly=true
+        - RespectIgnoreDifferences=true
+        automated:
+          prune: true
+          selfHeal: true

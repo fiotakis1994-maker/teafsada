@@ -1,0 +1,44 @@
+# Go specific
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+*.pem
+
+# Go workspace file
+go.work
+
+# Binary output
+bin/
+kubecore-operator
+
+# Generated yaml files
+# *.yaml
+
+# IDE specific files
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# CUE specific
+/cue.mod/gen/**
+/cue.mod/usr/**
+/cue.mod/pkg/**
+
+# Dependency directories (remove if you're committing vendor)
+vendor/
+
+# Environment files
+.env
+*.env.local
+
+# Debug files
+__debug_bin
+charts/
+provider-secret.yaml
+secret.yaml

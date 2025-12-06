@@ -1,0 +1,14 @@
+[
+    {
+      "_comment": "This patches the argo project labels that define the ownership",
+      "op": "replace",
+      "path": "/metadata/labels/kubecore.eu~1kubenv",
+      "value": "staging"
+    },
+    {
+      "_comment": "This patches the argo project description",
+      "op": "replace",
+      "path": "/spec/description", 
+      "value": "release-q2-2025-workflows project for staging environment"
+    }
+]

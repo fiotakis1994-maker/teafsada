@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: rollouts-demo-sa
+  annotations:
+    # Argocd synch wave
+    argocd.argoproj.io/sync-wave: "0"
+  labels:
+    kubeapp: rollouts-demo
+    environment: base
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: rollouts-demo-cluster-role
+  annotations:
+    # Argocd synch wave
+    argocd.argoproj.io/sync-wave: "0"
+  labels:
+    kubeapp: rollouts-demo
+    environment: base
+rules:
+- apiGroups: [""]  # Core API group
+  resources: ["pods", "services"]
+  verbs: ["get", "list", "watch"]
+  # Explicitly define which namespaces this role has access to
+  resourceNames: []  # Empty means all resources of this type
+- apiGroups: [""]
+  resources: ["configmaps", "secrets"]
+  verbs: ["get"]
+# ---
+# # Define namespace access using RoleBinding for specific namespaces
+# apiVersion: rbac.authorization.k8s.io/v1
+# kind: RoleBinding
+# metadata:
+#   name: rollouts-demo-role-binding-prod
+#   namespace: postgres  # This binding applies to production namespace
+#   annotations:
+#     # Argocd synch wave
+#     argocd.argoproj.io/sync-wave: "0"
+#   labels:
+#     kubeapp: rollouts-demo
+#     environment: base
+# subjects:
+# - kind: ServiceAccount
+#   name: rollouts-demo-sa
+# roleRef:
+#   kind: ClusterRole
+#   name: rollouts-demo-cluster-role
+#   apiGroup: rbac.authorization.k8s.io

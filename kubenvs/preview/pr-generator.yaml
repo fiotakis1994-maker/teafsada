@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: preview-appset-deliberate
+  namespace: argocd
+spec:
+  generators:
+  - list:
+      elements: []
+  template:
+    metadata:
+      name: '{{appsetName}}'
+    spec:
+      destination:
+        namespace: kubeapps
+        server: https://kubernetes.default.svc
+      project: deliberate-apps
+      source:
+        path: kubeapps/{{appName}}/overlays/preview-{{prNumber}}
+        repoURL: https://github.com/novelcore/deliberate-argo.git
+        targetRevision: HEAD
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+        - CreateNamespace=true

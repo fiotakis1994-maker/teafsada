@@ -1,0 +1,445 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: github-app-config
+  namespace: gitops-engine
+data:
+  app-id: "990334"
+  installation-id: "54584049"
+---
+# ConfigMap to track processed deployments
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: processed-deployments
+  namespace: gitops-engine
+data: {}
+---
+# SENSOR 1: Preview Environment Creation
+apiVersion: argoproj.io/v1alpha1
+kind: Sensor
+metadata:
+  name: github-preview-create-sensor
+  namespace: gitops-engine
+spec:
+  template:
+    serviceAccountName: sensor-service-account
+  dependencies:
+  - name: github-deployment-dep
+    eventSourceName: github-eventsource-enhanced
+    eventName: deployment-events
+
+  triggers:
+  - template:
+      name: preview-environment-create-trigger
+      k8s:
+        operation: create
+        source:
+          resource:
+            apiVersion: argoproj.io/v1alpha1
+            kind: Workflow
+            metadata:
+              generateName: preview-env-create-
+              namespace: gitops-engine
+              labels:
+                workflows.argoproj.io/workflow-type: "preview-environment"
+                workflows.argoproj.io/action: "create"
+            spec:
+              serviceAccountName: workflow-executor-sa
+              imagePullSecrets:
+              - name: registry-credentials
+              volumes:
+              - name: github-app-key
+                secret:
+                  secretName: github-app-private-key
+                  items:
+                  - key: private-key
+                    path: private-key.pem
+              - name: github-app-config
+                configMap:
+                  name: github-app-config
+              entrypoint: create-preview
+              arguments:
+                parameters:
+                - name: pr-number
+                - name: pr-title
+                - name: repo-name
+                - name: full-repo-name
+                - name: author
+                - name: base-domain
+                  value: "release-q2-2025-workflows.kubecore.eu"
+                - name: commit-sha
+                - name: deployment-id
+              templates:
+              - name: create-preview
+                inputs:
+                  parameters:
+                  - name: pr-number
+                  - name: pr-title
+                  - name: repo-name
+                  - name: full-repo-name
+                  - name: author
+                  - name: base-domain
+                  - name: commit-sha
+                  - name: deployment-id
+                steps:
+                - - name: create
+                    template: create-preview-env
+                    arguments:
+                      parameters:
+                      - name: pr-number
+                        value: "{{inputs.parameters.pr-number}}"
+                      - name: pr-title
+                        value: "{{inputs.parameters.pr-title}}"
+                      - name: repo-name
+                        value: "{{inputs.parameters.repo-name}}"
+                      - name: full-repo-name
+                        value: "{{inputs.parameters.full-repo-name}}"
+                      - name: author
+                        value: "{{inputs.parameters.author}}"
+                      - name: base-domain
+                        value: "{{inputs.parameters.base-domain}}"
+                      - name: commit-sha
+                        value: "{{inputs.parameters.commit-sha}}"
+                      - name: deployment-id
+                        value: "{{inputs.parameters.deployment-id}}"
+                - - name: monitor
+                    template: monitor-preview
+                    arguments:
+                      parameters:
+                      - name: repo-name
+                        value: "{{inputs.parameters.repo-name}}"
+                      - name: full-repo-name
+                        value: "{{inputs.parameters.full-repo-name}}"
+                      - name: deployment-id
+                        value: "{{inputs.parameters.deployment-id}}"
+                      - name: pr-number
+                        value: "{{inputs.parameters.pr-number}}"
+                      - name: commit-sha
+                        value: "{{inputs.parameters.commit-sha}}"
+              - name: create-preview-env
+                inputs:
+                  parameters:
+                  - name: pr-number
+                  - name: pr-title
+                  - name: repo-name
+                  - name: full-repo-name
+                  - name: author
+                  - name: base-domain
+                  - name: commit-sha
+                  - name: deployment-id
+                container:
+                  image: novelcore.azurecr.io/kubecore-templates/preview-manager-cli:v0.6.7
+                  volumeMounts:
+                  - name: github-app-key
+                    mountPath: /etc/github/keys
+                    readOnly: true
+                  - name: github-app-config
+                    mountPath: /etc/github-config
+                    readOnly: true
+                  env:
+                  - name: GITHUB_APP_ID
+                    valueFrom:
+                      configMapKeyRef:
+                        name: github-app-config
+                        key: app-id
+                  - name: GITHUB_INSTALLATION_ID
+                    valueFrom:
+                      configMapKeyRef:
+                        name: github-app-config
+                        key: installation-id
+                  command: [ "preview-env" ]
+                  args:
+                  - "create"
+                  - "--repo-name"
+                  - "{{inputs.parameters.repo-name}}"
+                  - "--pr-number"
+                  - "{{inputs.parameters.pr-number}}"
+                  - "--pr-title"
+                  - "{{inputs.parameters.pr-title}}"
+                  - "--full-repo-name"
+                  - "{{inputs.parameters.full-repo-name}}"
+                  - "--author"
+                  - "{{inputs.parameters.author}}"
+                  - "--base-domain"
+                  - "{{inputs.parameters.base-domain}}"
+                  - "--commit-sha"
+                  - "{{inputs.parameters.commit-sha}}"
+                  - "--deployment-id"
+                  - "{{inputs.parameters.deployment-id}}"
+                  - "--github-app-id"
+                  - "$(GITHUB_APP_ID)"
+                  - "--github-installation-id"
+                  - "$(GITHUB_INSTALLATION_ID)"
+                  - "--github-private-key-file"
+                  - "/etc/github/keys/private-key.pem"
+              - name: monitor-preview
+                inputs:
+                  parameters:
+                  - name: repo-name
+                  - name: full-repo-name
+                  - name: deployment-id
+                  - name: pr-number
+                  - name: commit-sha
+                container:
+                  image: novelcore.azurecr.io/kubecore-templates/preview-manager-cli:v0.6.7
+                  volumeMounts:
+                  - name: github-app-key
+                    mountPath: /etc/github/keys
+                    readOnly: true
+                  - name: github-app-config
+                    mountPath: /etc/github-config
+                    readOnly: true
+                  env:
+                  - name: GITHUB_APP_ID
+                    valueFrom:
+                      configMapKeyRef:
+                        name: github-app-config
+                        key: app-id
+                  - name: GITHUB_INSTALLATION_ID
+                    valueFrom:
+                      configMapKeyRef:
+                        name: github-app-config
+                        key: installation-id
+                  - name: GITHUB_PRIVATE_KEY_PATH
+                    value: "/etc/github/keys/private-key.pem"
+                  command: [ "preview-env" ]
+                  args:
+                  - "monitor"
+                  - "--repo-name"
+                  - "{{inputs.parameters.repo-name}}"
+                  - "--full-repo-name"
+                  - "{{inputs.parameters.full-repo-name}}"
+                  - "--deployment-id"
+                  - "{{inputs.parameters.deployment-id}}"
+                  - "--pr-number"
+                  - "{{inputs.parameters.pr-number}}"
+                  - "--commit-sha"
+                  - "{{inputs.parameters.commit-sha}}"
+                  - "--github-app-id"
+                  - "$(GITHUB_APP_ID)"
+                  - "--github-installation-id"
+                  - "$(GITHUB_INSTALLATION_ID)"
+                  - "--github-private-key-file"
+                  - "$(GITHUB_PRIVATE_KEY_PATH)"
+        parameters:
+        - src:
+            dependencyName: github-deployment-dep
+            dataKey: body.deployment.payload.pr_number
+          dest: spec.arguments.parameters.0.value
+        - src:
+            dependencyName: github-deployment-dep
+            dataKey: body.deployment.payload.pr_title
+          dest: spec.arguments.parameters.1.value
+        - src:
+            dependencyName: github-deployment-dep
+            dataKey: body.repository.name
+          dest: spec.arguments.parameters.2.value
+        - src:
+            dependencyName: github-deployment-dep
+            dataKey: body.repository.full_name
+          dest: spec.arguments.parameters.3.value
+        - src:
+            dependencyName: github-deployment-dep
+            dataKey: body.deployment.creator.login
+          dest: spec.arguments.parameters.4.value
+        - src:
+            dependencyName: github-deployment-dep
+            dataKey: body.deployment.sha
+          dest: spec.arguments.parameters.6.value
+        - src:
+            dependencyName: github-deployment-dep
+            dataKey: body.deployment.id
+          dest: spec.arguments.parameters.7.value
+    conditions: deployment-created
+
+  conditions:
+    deployment-created:
+      filters:
+        data:
+        - path: headers.X-Github-Event
+          type: string
+          value:
+          - deployment
+        - path: body.action
+          type: string
+          value:
+          - created
+---
+# SENSOR 2: Preview Environment Cleanup
+apiVersion: argoproj.io/v1alpha1
+kind: Sensor
+metadata:
+  name: github-preview-cleanup-sensor
+  namespace: gitops-engine
+spec:
+  template:
+    serviceAccountName: sensor-service-account
+  dependencies:
+  - name: github-pr-cleanup-dep
+    eventSourceName: github-eventsource-enhanced
+    eventName: pull-request-cleanup-events
+
+  triggers:
+  - template:
+      name: preview-environment-cleanup-trigger
+      k8s:
+        operation: create
+        source:
+          resource:
+            apiVersion: argoproj.io/v1alpha1
+            kind: Workflow
+            metadata:
+              generateName: preview-env-cleanup-
+              namespace: gitops-engine
+              labels:
+                workflows.argoproj.io/workflow-type: "preview-environment"
+                workflows.argoproj.io/action: "cleanup"
+            spec:
+              serviceAccountName: workflow-executor-sa
+              imagePullSecrets:
+              - name: registry-credentials
+              volumes:
+              - name: github-app-key
+                secret:
+                  secretName: github-app-private-key
+                  items:
+                  - key: private-key
+                    path: private-key.pem
+              - name: github-app-config
+                configMap:
+                  name: github-app-config
+              entrypoint: cleanup-preview
+              arguments:
+                parameters:
+                - name: pr-number
+                - name: repo-name
+                - name: full-repo-name
+                - name: event-action
+                # - name: label-name
+              templates:
+              - name: cleanup-preview
+                inputs:
+                  parameters:
+                  - name: pr-number
+                  - name: repo-name
+                  - name: full-repo-name
+                  - name: event-action
+                  # - name: label-name
+                steps:
+                - - name: cleanup
+                    template: cleanup-preview-env
+                    arguments:
+                      parameters:
+                      - name: pr-number
+                        value: "{{inputs.parameters.pr-number}}"
+                      - name: repo-name
+                        value: "{{inputs.parameters.repo-name}}"
+                      - name: full-repo-name
+                        value: "{{inputs.parameters.full-repo-name}}"
+                      - name: event-action
+                        value: "{{inputs.parameters.event-action}}"
+                      # - name: label-name
+                      #   value: "{{inputs.parameters.label-name}}"
+              - name: cleanup-preview-env
+                inputs:
+                  parameters:
+                  - name: pr-number
+                  - name: repo-name
+                  - name: full-repo-name
+                  - name: event-action
+                  # - name: label-name
+                container:
+                  image: novelcore.azurecr.io/kubecore-templates/preview-manager-cli:v0.6.7
+                  volumeMounts:
+                  - name: github-app-key
+                    mountPath: /etc/github/keys
+                    readOnly: true
+                  - name: github-app-config
+                    mountPath: /etc/github-config
+                    readOnly: true
+                  env:
+                  - name: GITHUB_APP_ID
+                    valueFrom:
+                      configMapKeyRef:
+                        name: github-app-config
+                        key: app-id
+                  - name: GITHUB_INSTALLATION_ID
+                    valueFrom:
+                      configMapKeyRef:
+                        name: github-app-config
+                        key: installation-id
+                  command: [ "preview-env" ]
+                  args:
+                  - "handle-pr-event"
+                  - "--event-type"
+                  - "pull_request"
+                  - "--action"
+                  - "{{inputs.parameters.event-action}}"
+                  - "--pr-number"
+                  - "{{inputs.parameters.pr-number}}"
+                  - "--repo-name"
+                  - "{{inputs.parameters.repo-name}}"
+                  - "--full-repo-name"
+                  - "{{inputs.parameters.full-repo-name}}"
+                  - "--github-app-id"
+                  - "$(GITHUB_APP_ID)"
+                  - "--github-installation-id"
+                  - "$(GITHUB_INSTALLATION_ID)"
+                  - "--github-private-key-file"
+                  - "/etc/github/keys/private-key.pem"
+                  - "--label"
+                  - "preview"
+        parameters:
+        - src:
+            dependencyName: github-pr-cleanup-dep
+            dataKey: body.pull_request.number
+          dest: spec.arguments.parameters.0.value
+        - src:
+            dependencyName: github-pr-cleanup-dep
+            dataKey: body.repository.name
+          dest: spec.arguments.parameters.1.value
+        - src:
+            dependencyName: github-pr-cleanup-dep
+            dataKey: body.repository.full_name
+          dest: spec.arguments.parameters.2.value
+        - src:
+            dependencyName: github-pr-cleanup-dep
+            dataKey: body.action
+          dest: spec.arguments.parameters.3.value
+        # - src:
+        #     dependencyName: github-pr-cleanup-dep
+        #     dataKey: body.label.name
+        #     fallbackValue: "preview"  # Provide empty string when label doesn't exist (for closed events)
+        #   dest: spec.arguments.parameters.4.value
+    conditions: pr-cleanup-triggered
+
+  conditions:
+    pr-cleanup-triggered:
+      filters:
+        data:
+        - path: headers.X-Github-Event
+          type: string
+          value:
+          - pull_request
+        # Remove these filters since EventSource already filters correctly
+        # - path: body.action
+        #   type: string
+        #   value:
+        #   - unlabeled
+        #   - closed
+---
+# GitHub App Private Key Secret
+# You'll need to create this with your GitHub App private key
+apiVersion: v1
+kind: Secret
+metadata:
+  name: github-app-private-key
+  namespace: gitops-engine
+  annotations:
+    kubernetes.io/description: "GitHub App private key for authentication"
+type: Opaque
+data:
+  # Base64 encoded GitHub App private key (PEM format)
+  # cat private-key.pem | base64 -w0
+  private-key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFb2dJQkFBS0NBUUVBdDF0OFNiclg2YTVKbUQ4Z2FmZVg4K3JFVGpwT2lvWTY3aldnb3V2S1JKUjFWck03Cm1aNHZlbjFZUnFraDRRUGtLQkdPRDk1MWVWREtxYldabnVkcko1K2QrT1VFcThGMFdGeG1yeFNtd2EwNzVvV0kKSGdVKzRnR1dnOXlmZHlrUmNodDEwbEU3MExPTVB5UEhxeG5iSzB5ZmVnME9LU29zS2k2V1pXcWk0RWs0ZG9kWApOQXFTeDJ4R3pDQlMxa0ZjSWcydEpYY2tQZVI4ZzU0eU11MGUraDdxb29DejRIY3piQTlzYmwxUk9mdW9yaE9vClJSeUVMU1ZXSmJNZDE4dmE2dUQraHc5S0dNcHRsVmNKeGJubkR0NFAyUG9KZHBwTnZsSGg5c2s4ZUxFR2VyL1kKRHZ5R1RLYXErV1NVcENsUlQwakhqWVkybzlLTXlEd1ltRG1FZXdJREFRQUJBb0lCQUQrNDA2RHNCazEzL0t1awpoS2RQSE1md052alkycUxaczNGRndlWGMvQmFKWVo0WC9BYVBLd0R1dnRjUHdHNXE0OGZwRWU0QjZlR1hhbGRBCmZYcjBBaEZyTDROb1ZBODgxQ3BCTW81Mkp0MzRUbkQyeHk5bnMwcm9NbDd4TlpvNzg0d3NidTRBdlVEeXBUTHMKUkYvNlJHanY0QnlTblBGQmJzZmFHUHAxN05UMUJpa1ZGbEZra3NkdUMrdkRLVnFOU09aQkIwd1IzZzdxdiszSQpQRkRHODBkK1RqcWFoWGR5ZUk3UHVBdUtKbEt5V3VGNThVMVAva2taRnc1MFBXRmpaQ2xnZGdpbnBmM0Fob09DCk9ZcHlTTVBGUkc0ZzRGc2ZzMFpDRlFjNXFTeEw3NldUNmZPUzJ1SHowUSs4d0NFSE5xYmJZaEtnTFozYlRzdWwKVStuaGtBRUNnWUVBN1hjVGkyNzZUdXhqN0FueWtIemJGZnlLMkdJMGJrMk80MDh4QVVWUWx6ampnTk1Kek1HeQoyTElWWHdPaDJXSnRzdWdKNGtOeEpadlhsY3BrSUZHR1FPRzUrVi8rRHNldjNITzdRU2FKVEt1Wm9MMUNjNWJaCnUveEhpdThXSlFFREdjT3lpYTVOSVJ3bzV3dGNaV25BaWVXakxyUFkxWmN2YnVGNVNlc0xrM3NDZ1lFQXhhdEEKWG5IeUdHRXV6V0thM1JTM2Jxa0tpL1gyUVdVS1dWc3VDMVNmUmE2QzFiUUgyZzlOTmgxc24xRzF5RVBtU2JjTwpzQk1aWTl4TnFPU1VBVlBva0JkT3hXTW96a1ltZW0waDR1cG94RGpZK25IajE3MW5CeUFnSjBTdDlqaG9wSDR1CjJmQWtaY1BMSnVRVFZnSWdrOUljTUtnRVBRT0xnWFFvVk1GQ2d3RUNnWUJ4dFhGZ2RUWGJFUXNQL2Z0dkFMcVEKSHF3RnpaQzV1TjNSTHh5U05UVFFGT2VyeW1LSTc3L0tVQXczd1MrQlBzYTB3clBvNnM2RmFjaWo2NVJpZldkQwpMbFMxZXlmV3Yvd1FIa0x1Z1p1QllUSmhhLzhrQm5vZ3NEODU0aDdDZldlVXNNY1BjcTF3UzJHeXNSZi9YOUpZCnRlT2IrM2E3WUhmUUtwdS9yNU9OZlFLQmdGNEFTSVloYmQzR0tYbW1rTHJlSlRWTTBpVW8vTWl3Z2pGb09RZE8KWU1mRWE1ZXhHNkxKY0JCeUFidnFJYVp4RTh5dWJ4K3dsWHgxd2NDMW91VFd3RnYxbVpJb3k3ajhoMFBsTGg0NQpGMFZwTzFZdVh3bXptcEU2NTgrRXk2Mnh1YUd3R0J1d0piNzNVMTdWUzVTMVFrVEp3SG9yRElqdmJLSk5XUGlsClJ6b0JBb0dBSUdYR1R1TUp2dnRyZTNHeVZlaUlQZ2xvcU8zZWVueFNFbEFEdkRtcHlFMFV5Vm9VblVYNnBwUEQKT2NPSEtHVWYrcjdobjNxQ1g3WENBQkFQSlVQeDJTd1ZSN1UvdmRQR21oazJrdmo3a21HSDFPMTcxd0xwZ2owUAoyWXpVcUI5K085emp3d0dHSVplZkhNMlFkWHhyalVRNnRMZGhSanYwaHFJRTR6ZnY3OGs9Ci0tLS0tRU5EIFJTQSBQUklWQVRFIEtFWS0tLS0tCg== # Replace with your actual private key

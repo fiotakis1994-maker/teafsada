@@ -1,0 +1,57 @@
+[
+    {
+        "_comment": "This patches the providers to point to the proper overlays",
+        "_id": "elements",
+         "op": "replace",
+         "path": "/spec/generators/0/list/elements",
+         "value": [
+            {
+                "name": "argocd"
+            },
+            {
+                "name": "argo-rollouts"
+            },
+            {
+                "name": "argo-workflows"
+            },
+            {
+                "name": "argo-events"
+            },
+            {
+                "name": "crossplane-system"
+            }, 
+            {
+                "name": "cert-manager"
+            },
+            {
+                "name": "promoter-system"
+            },
+            {
+                "name": "traefik"
+            },
+            {
+                "name": "teleport-agent"
+            },
+            {
+                "name": "testing-api"
+            },
+            {
+                "name": "mlflow"
+            }
+          ]
+    },
+    {
+        "_comment": "This patches the providers to point to the proper overlays",
+        "_id": "drySource",
+         "op": "replace",
+         "path": "/spec/template/spec/sourceHydrator/syncSource/targetBranch",
+         "value": "kubenv/system/core/dev"
+    },
+    {
+        "_comment": "This patches the providers to point to the proper overlays",
+        "_id": "syncSource",
+         "op": "replace",
+         "path": "/spec/template/spec/sourceHydrator/hydrateTo/targetBranch",
+         "value": "kubenv/system/core/dev-next"
+    }
+]

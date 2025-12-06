@@ -1,0 +1,45 @@
+name: Handle Preview Application Update
+
+on:
+  repository_dispatch:
+    types: [preview-environment-request]
+
+jobs:
+  update-preview:
+    runs-on:  [self-hosted, linux, x64, novecore-1]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        
+      - name: Pull rebase
+        run: |
+          git pull --rebase
+
+      - name: Set up Python
+        uses: actions/setup-python@v3
+        with:
+          python-version: '3.x'
+
+      - name: Install Dependencies
+        run: |
+          pip install PyYAML
+
+      - name: Extract Payload
+        run: |
+          echo '${{toJson(github.event.client_payload)}}' > payload.json
+
+      - name: Run Preview Handler
+        run: |
+          python .github/workflows/update_applicationset.py create
+
+      - name: Commit and push changes
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add kubenvs/preview/
+          git add kubeapps/
+          git commit -m "Update preview for ${{github.event.client_payload.app_name}} PR #${{github.event.client_payload.pr_number}}"
+          git pull --rebase
+          git push
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

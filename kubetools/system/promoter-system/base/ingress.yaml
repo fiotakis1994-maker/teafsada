@@ -1,0 +1,27 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: promoter-webhook-receiver
+  namespace: promoter-system
+  annotations:
+    # Add any necessary annotations for your ingress controller
+    # For example, if using nginx-ingress:
+    # nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    cert-manager.io/cluster-issuer: "sys-prod-issuer"
+spec:
+  ingressClassName: traefik-system
+  rules:
+  - host: promoter-whoo.release-q2-2025-workflows.kubecore.eu  # Replace with your domain
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: promoter-webhook-receiver
+            port:
+              number: 3333
+  tls:
+  - hosts:
+    - promoter-whoo.release-q2-2025-workflows.kubecore.eu
+    secretName: promoter-whoo.release-q2-2025-workflows.kubecore.eu

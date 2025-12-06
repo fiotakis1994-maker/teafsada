@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- pr-generator.yaml
+# source from dev the desired state, or perhaps not ? just run it on dev ?
+# Do we need all the toolset to be deployed again ?
+# Perhaps configure dynamically witch toos should be re configured at preview 
+# and witch are shared from dev.
+- ../dev

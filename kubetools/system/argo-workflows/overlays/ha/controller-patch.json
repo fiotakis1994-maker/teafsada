@@ -1,0 +1,9 @@
+[
+    {
+      "_comment": "Set controller replicas to 3 for high availability",
+      "_id": "controller-replicas",
+      "op": "replace",
+      "path": "/spec/replicas",
+      "value": 3
+    }
+  ]

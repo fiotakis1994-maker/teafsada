@@ -1,0 +1,39 @@
+# kustomization.yaml
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+- containerregistry.yaml
+- containerservice.yaml
+- managedidentity.yaml
+- network.yaml
+
+# Store the version in a ConfigMap
+configMapGenerator:
+- name: azure-provider-version
+  literals:
+  - version=v1.11.3
+
+# Replace the version in each provider
+replacements:
+- source:
+    kind: ConfigMap
+    name: azure-provider-version
+    fieldPath: data.version
+  targets:
+  - select:
+      kind: Provider
+      # name: provider-azure-containerregistry
+    fieldPaths:
+    - spec.package
+    options:
+      delimiter: ":"
+      index: 1
+  # - select:
+  #     kind: Provider
+  #     name: provider-azure-containerservice
+  #   fieldPaths:
+  #   - spec.package
+  #   options:
+  #     delimiter: ":"
+  #     index: 1

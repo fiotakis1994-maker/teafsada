@@ -1,0 +1,37 @@
+[
+    {
+        "_id": "label-kubenv-appset",
+        "_comment": "This patches the argo project labels that define the ownership",
+        "op": "replace",
+        "path": "/metadata/labels/kubecore.eu~1kubenv",
+        "value": "dev"
+    },    
+    {
+        "_id": "ns-patch",
+        "_comment": "This patches the argo project labels that define the ownership",
+        "op": "replace",
+        "path": "/spec/template/spec/destination/namespace",
+        "value": "{{name}}-dev"
+    },
+    {
+        "_id": "label-kubenv-app-template",
+        "_comment": "This patches the argo project labels that define the ownership",
+        "op": "replace",
+        "path": "/spec/template/metadata/labels/kubecore.eu~1kubenv",
+        "value": "dev"
+    },
+    {
+        "_id": "project",
+        "_comment": "This patches the name of the generated application",
+        "op": "replace",
+        "path": "/spec/template/spec/project",
+        "value": "release-q2-2025-workflows-apps-dev"
+    },
+    {
+        "_id": "app-name",
+        "_comment": "This patches the project that the appset is registered on due to suffix",
+        "op": "replace",
+        "path": "/spec/template/metadata/name",
+        "value": "{{name}}-dev"
+    }
+]

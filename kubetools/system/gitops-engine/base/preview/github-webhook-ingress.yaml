@@ -1,0 +1,27 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: github-eventsource-ingress
+  namespace: gitops-engine
+  annotations:
+    # Add your ingress controller specific annotations
+    # For nginx:
+    # nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    # For cert-manager:
+    cert-manager.io/cluster-issuer: "sys-prod-issuer"
+spec:
+  tls:
+  - hosts:
+    - webhooks.gitops-engine.release-q2-2025-workflows.kubecore.eu
+    secretName: github-webhook-tls
+  rules:
+  - host: webhooks.gitops-engine.release-q2-2025-workflows.kubecore.eu
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: github-eventsource-enhanced-eventsource-svc
+            port:
+              number: 12000

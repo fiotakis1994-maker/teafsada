@@ -1,0 +1,14 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: argocd-applicationset-controller
+spec:
+  template:
+    spec:
+      containers:
+      - name: argocd-applicationset-controller
+        env:
+        - name: GRPC_MAX_SIZE_MB
+          value: "20"
+        - name: ARGOCD_GRPC_BUFFER_SIZE
+          value: "20"  # Increase buffer size to 10MB

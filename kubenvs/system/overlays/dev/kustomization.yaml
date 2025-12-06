@@ -1,0 +1,67 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+- ../../base
+
+# Global components overwrites
+components:
+- ../../../overlays/dev/components
+nameSuffix: -dev # This adds "-dev" suffix to all resources if desired
+
+patches:
+# global appset patch
+- target:
+    group: argoproj.io
+    version: v1alpha1
+    kind: ApplicationSet
+  path: patches/appset-patch.json
+# system tools appset patch
+- target:
+    group: argoproj.io
+    version: v1alpha1
+    kind: ApplicationSet
+    name: system-tools
+  path: patches/system-tools-patch.json
+# system core appset patch
+- target:
+    group: argoproj.io
+    version: v1alpha1
+    kind: ApplicationSet
+    name: system-core
+  path: patches/system-core-patch.json
+# system providers appset patch
+- target:
+    group: argoproj.io
+    version: v1alpha1
+    kind: ApplicationSet
+    name: system-providers
+  path: patches/system-providers-patch.json
+# system providers configs appset patch
+- target:
+    group: argoproj.io
+    version: v1alpha1
+    kind: ApplicationSet
+    name: system-provider-configs
+  path: patches/system-providers-patch.json
+# system providers configs extention appset patch
+- target:
+    group: argoproj.io
+    version: v1alpha1
+    kind: ApplicationSet
+    name: system-provider-configs
+  path: patches/system-providers-config-patch.json
+# system observability appset patch
+- target:
+    group: argoproj.io
+    version: v1alpha1
+    kind: ApplicationSet
+    name: system-observability
+  path: patches/system-observability-patch.json
+# system data appset patch
+- target:
+    group: argoproj.io
+    version: v1alpha1
+    kind: ApplicationSet
+    name: system-data
+  path: patches/system-data-patch.json

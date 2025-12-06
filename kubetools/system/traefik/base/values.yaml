@@ -1,0 +1,137 @@
+# Traefik image configuration
+image:
+  registry: docker.io
+  repository: traefik
+  pullPolicy: IfNotPresent
+
+# Deployment settings
+deployment:
+  enabled: true
+  kind: Deployment
+  replicas: 3
+  terminationGracePeriodSeconds: 60
+  minReadySeconds: 0
+
+# IngressClass configuration
+ingressClass:
+  enabled: true
+  isDefaultClass: true
+  name: "traefik-system"
+
+# Main service and additional services
+service:
+  enabled: true
+  type: LoadBalancer
+  single: true
+  # additionalServices:
+  #   application:
+  #     enabled: true
+  #     type: LoadBalancer
+  #     single: true
+  #     labels:
+  #       app.kubernetes.io/component: "application-gateway"
+  #   system:
+  #     enabled: true
+  #     type: LoadBalancer
+  #     single: true
+  #     labels:
+  #       app.kubernetes.io/component: "system-gateway"
+  #     ports:
+  #       web:
+  #         port: 80          # External port 
+  #         protocol: TCP
+  #         targetPort: system  # Internal port (8001)
+  #       websecure:
+  #         port: 443         # External port
+  #         protocol: TCP
+  #         targetPort: systemsecure  # Internal port (8444)
+
+# Port configurations
+# ports:
+#   traefik:
+#     port: 8080
+#     expose:
+#       default: true  # Expose on default service
+#     protocol: TCP
+#   web:
+#     port: 8000
+#     expose:
+#       default: false  # Don't expose on default service
+#       application: true  # Expose on application service
+#     protocol: TCP
+#   websecure:
+#     port: 8443
+#     expose:
+#       default: false  # Don't expose on default service
+#       application: true  # Expose on application service
+#     protocol: TCP
+#     tls:
+#       enabled: true
+#   system:
+#     port: 8001
+#     expose:
+#       default: false  # Don't expose on default service
+#       system: true  # Expose on system service
+#     protocol: TCP
+#   systemsecure:
+#     port: 8444
+#     expose:
+#       default: false  # Don't expose on default service
+#       system: true  # Expose on system service
+#     protocol: TCP
+#     tls:
+#       enabled: true
+#   metrics:
+#     port: 9100
+#     expose:
+#       default: false
+#     protocol: TCP
+
+# Global arguments
+globalArguments:
+  - "--global.checknewversion"
+  - "--global.sendanonymoususage"
+
+# Additional Traefik configuration arguments
+additionalArguments:
+  - "--api.dashboard=true"
+  - "--ping=true"
+  - "--metrics.prometheus=true"
+  - "--metrics.prometheus.entrypoint=metrics"
+  # - "--entrypoints.system.http.redirections.entryPoint.to=systemsecure"
+  - "--entrypoints.system.http.redirections.entryPoint.scheme=https"
+  - "--entrypoints.web.http.redirections.entryPoint.to=websecure"
+  # - "--entrypoints.web.http.redirections.entryPoint.scheme=https"
+
+# Provider configurations
+providers:
+  kubernetesCRD:
+    enabled: true
+    allowEmptyServices: true
+  kubernetesIngress:
+    enabled: true
+    allowEmptyServices: true
+    publishedService:
+      enabled: true
+
+# RBAC settings
+rbac:
+  enabled: true
+
+# Security context
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+  readOnlyRootFilesystem: true
+
+# Pod security context
+podSecurityContext:
+  runAsGroup: 65532
+  runAsNonRoot: true
+  runAsUser: 65532
+
+# Logs configuration
+logs:
+  general:
+    level: "INFO"

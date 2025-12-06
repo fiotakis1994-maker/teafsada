@@ -1,0 +1,22 @@
+[
+    {
+        "op": "replace",
+        "path": "/spec/selector/matchLabels/app",
+        "value": "rollouts-demo-dev"
+      },
+      {
+        "op": "replace",
+        "path": "/metadata/labels/kubeapp",
+        "value": "rollouts-demo-dev"
+      },
+      {
+        "op": "replace",
+        "path": "/metadata/labels/kubenv",
+        "value": "dev"
+      },
+      {
+        "op": "add",
+        "path": "/spec/workloadRef/name",
+        "value": "rollouts-demo-dev"
+      }
+  ]

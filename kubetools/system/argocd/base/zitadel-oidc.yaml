@@ -1,0 +1,13 @@
+apiVersion: v1
+stringData:
+  zitadel_client_id: "319111428860609255"
+  zitadel_client_secret: "1eotyeZsjIc4kSIhPEhXhtBa6bhqzjp8COpTMyPfqAklKRSDKB8Wgx4IzUsgMxLN"
+kind: Secret
+metadata:
+  labels:
+    kubecore: prod
+    app.kubernetes.io/instance: argo-cd
+    app.kubernetes.io/part-of: argocd
+  name: argocd-zitadel-oidc
+  namespace: argocd
+type: Opaque

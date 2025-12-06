@@ -1,0 +1,31 @@
+apiVersion: traefik.containo.us/v1alpha1
+kind: Middleware
+metadata:
+  name: zitadel-auth
+  namespace: traefik
+spec:
+  forwardAuth:
+    address: "https://zitadel.kubecore.novelcore.org/oauth/v2/authorize?client_id=278395651203597665@traefik-dev-auth&response_type=code&redirect_uri=https://test-route.eu-dev.novelcore.org/_oauth&scope=openid%20profile%20email"
+    trustForwardHeader: true
+    authResponseHeaders:
+      - X-User
+      - X-Token
+    authRequestHeaders:
+      - X-Forwarded-User
+      - X-Forwarded-Proto
+      - X-Forwarded-Host
+      - X-Forwarded-Uri
+      - X-Forwarded-For
+    tls:
+      insecureSkipVerify: true
+
+---
+apiVersion: traefik.containo.us/v1alpha1
+kind: Middleware
+metadata:
+  name: global-auth
+  namespace: traefik
+spec:
+  chain:
+    middlewares:
+      - name: zitadel-auth

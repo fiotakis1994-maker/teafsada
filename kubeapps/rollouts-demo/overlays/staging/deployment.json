@@ -1,0 +1,27 @@
+[    
+  {
+      "op": "replace",
+      "path": "/spec/selector/matchLabels/app",
+      "value": "rollouts-demo-staging"
+  },
+  {
+      "op": "replace",
+      "path": "/spec/template/metadata/labels/app",
+      "value": "rollouts-demo-staging"
+  },
+  {
+    "op": "replace",
+    "path": "/spec/template/spec/serviceAccountName",
+    "value": "rollouts-demo-sa-staging"
+  },
+  {
+    "op": "replace",
+    "path": "/spec/template/spec/containers/0/envFrom/0/configMapRef/name",
+    "value": "rollouts-demo-config-staging"
+  },
+  {
+    "op": "replace",
+    "path": "/spec/template/spec/containers/0/envFrom/1/secretRef/name",
+    "value": "rollouts-demo-secret-staging"
+  }
+]

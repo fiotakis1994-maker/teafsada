@@ -1,0 +1,76 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: argocd
+
+resources:
+- https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install-with-hydrator.yaml
+- ingress.yaml
+- kustomize-build-with-helm.yaml # Adds our configmap
+# - pvc-repo-server.yaml
+# - push-secret.yaml # Adds our configmap
+- zitadel-oidc.yaml
+# - argocd-secret.yaml
+# - argocd-cm.yaml
+patches:
+- path: argocd-repo-server.yaml # Adds the sidecar to argocd-repo-server
+- path: argocd-cm.yaml
+- path: argocd-server.yaml
+- path: applicationset-controller.yaml
+- path: application-controller.yaml
+- path: argocd-cmd-params-cm.yaml
+- path: argocd-secret.yaml
+- target:
+    kind: ConfigMap
+    name: argocd-rbac-cm
+  patch: |-
+    - op: add
+      path: "/data"
+      value: {}
+    - op: add
+      path: "/data/scopes"
+      value: '[groups]'
+    - op: add
+      path: "/data/policy.csv"
+      value: |
+        g, argocd_administrators, role:admin
+        g, argocd_users, role:readonly
+    - op: add
+      path: "/data/policy.default"
+      value: 'role:readonly'
+
+# patches:
+# - target:
+#     group: apps
+#     version: v1
+#     kind: (Deployment|StatefulSet)
+#   patch: |-
+#     - op: add
+#       path: /spec/template/spec/topologySpreadConstraints
+#       value:
+#         - maxSkew: 1
+#           topologyKey: topology.kubernetes.io/zone
+#           whenUnsatisfiable: DoNotSchedule
+#           labelSelector:
+#             matchLabels: {}
+#     - op: add
+#       path: /spec/template/spec/affinity
+#       value:
+#         nodeAffinity:
+#           requiredDuringSchedulingIgnoredDuringExecution:
+#             nodeSelectorTerms:
+#             - matchExpressions:
+#               - key: kubenv.io/nodetype
+#                 operator: In
+#                 values:
+#                 - system
+#         podAntiAffinity:
+#           requiredDuringSchedulingIgnoredDuringExecution:
+#           - labelSelector:
+#               matchExpressions:
+#               - key: topology.kubernetes.io/zone
+#                 operator: In
+#                 values:
+#                 - "0"
+#                 - "1"
+#                 - "2"
+#             topologyKey: "kubernetes.io/zone"

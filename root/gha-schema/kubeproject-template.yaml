@@ -1,0 +1,37 @@
+apiVersion: github.crossplane.io/v1alpha1
+kind: GitHubProject
+metadata:
+  name: release-q2-2025
+  namespace: default
+spec:
+  projectName: release-q2-2025
+  description: "This project is all about the new release !"
+  # visibility: private
+  # Optional team configuration with additional teams
+  teamConfiguration:
+    # Override parent team ID (default is 12972099 - nvcr team)
+    parentTeams:
+      main: "12972099"
+  # Core team members (required)
+  teamMembers:
+    software:
+      - username: "dfourakis"
+        role: "maintainer"
+      - username: "AbstractVersion"
+        role: "member"
+      - username: "meter-peter"
+        role: "member"
+    ops:
+      - username: "meter-peter"
+        role: "maintainer"
+      - username: "dfourakis"
+        role: "maintainer"
+      - username: "AbstractVersion"
+        role: "maintainer"
+    business:
+      - username: "AbstractVersion"
+        role: "maintainer"
+      - username: "dfourakis"
+        role: "member"
+      - username: "meter-peter"
+        role: "member"

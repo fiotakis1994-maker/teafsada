@@ -1,0 +1,22 @@
+[
+    {
+        "op": "replace",
+        "path": "/spec/selector/matchLabels/app",
+        "value": "rollouts-demo-staging"
+      },
+      {
+        "op": "replace",
+        "path": "/metadata/labels/kubeapp",
+        "value": "rollouts-demo-staging"
+      },
+      {
+        "op": "replace",
+        "path": "/metadata/labels/kubenv",
+        "value": "staging"
+      },
+      {
+        "op": "add",
+        "path": "/spec/workloadRef/name",
+        "value": "rollouts-demo-staging"
+      }
+  ]

@@ -1,0 +1,130 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: CompositeResourceDefinition
+metadata:
+  name: xgithubprojects.github.crossplane.io
+spec:
+  group: github.crossplane.io
+  names:
+    kind: XGitHubProject
+    plural: xgithubprojects
+  claimNames:
+    kind: GitHubProject
+    plural: githubprojects
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                projectName:
+                  type: string
+                  description: "Name of the GitHub project to create"
+                description:
+                  type: string
+                  description: "Description of the GitHub project"
+                  default: "GitHub project created by Crossplane"
+                visibility:
+                  type: string
+                  description: "Repository visibility (private, public, internal)"
+                  default: "private"
+                  enum:
+                    - private
+                    - public
+                    - internal
+                templateRepository:
+                  type: object
+                  description: "Template repository to use"
+                  properties:
+                    owner:
+                      type: string
+                      default: "novelcore"
+                    repository:
+                      type: string
+                      default: "kubeproject-template"
+                    includeAllBranches:
+                      type: boolean
+                      default: true
+                teamConfiguration:
+                  type: object
+                  description: "Configuration for team organization"
+                  properties:
+                    parentTeams:
+                      type: object
+                      description: "Parent team IDs for each team type"
+                      properties:
+                        main:
+                          type: string
+                          description: "Parent team ID for the main team"
+                          default: "12972099"
+                teamMembers:
+                  type: object
+                  description: "Team members for each project team"
+                  properties:
+                    software:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          username:
+                            type: string
+                          role:
+                            type: string
+                            enum:
+                              - maintainer
+                              - member
+                    ops:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          username:
+                            type: string
+                          role:
+                            type: string
+                            enum:
+                              - maintainer
+                              - member
+                    business:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          username:
+                            type: string
+                          role:
+                            type: string
+                            enum:
+                              - maintainer
+                              - member
+                providerConfigRef:
+                  type: string
+                  description: "Name of the GitHub provider configuration to use (defaults to github-default if not specified)"
+              required:
+                - projectName
+            status:
+              type: object
+              properties:
+                mainTeamID:
+                  type: string
+                  description: "ID of the main team for the project"
+                teamIDs:
+                  type: object
+                  description: "IDs of the teams created for this project"
+                  properties:
+                    main:
+                      type: string
+                      description: "ID of the main team"
+                    software:
+                      type: string
+                      description: "ID of the software team"
+                    ops:
+                      type: string
+                      description: "ID of the ops team"
+                    business:
+                      type: string
+                      description: "ID of the business team"

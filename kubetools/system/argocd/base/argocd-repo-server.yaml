@@ -1,0 +1,220 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: argocd-repo-server
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    spec:
+      # Add affinity rules to distribute pods across nodes
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: argocd-repo-server
+              topologyKey: kubernetes.io/hostname
+      # Add environment variables for pod identification and set proper limits
+      initContainers:
+      - name: install-helm
+        image: alpine:3.18
+        command:
+        - sh
+        - -c
+        - |
+          wget https://get.helm.sh/helm-v3.17.3-linux-amd64.tar.gz -O - | tar -xz
+          mv linux-amd64/helm /custom-tools/helm
+          chmod +x /custom-tools/helm
+        volumeMounts:
+        - mountPath: /custom-tools
+          name: custom-tools
+      # Add init container to set up repo-cache directory structure
+      # - name: setup-repo-cache
+      #   image: alpine:3.18
+      #   command:
+      #   - sh
+      #   - -c
+      #   - |
+      #     mkdir -p /repo-cache/$(POD_NAME)
+      #     mkdir -p /repo-cache/$(POD_NAME)-cmp
+      #     chmod -R 777 /repo-cache
+      #     chown -R 999:999 /repo-cache/$(POD_NAME)
+      #     chown -R 999:999 /repo-cache/$(POD_NAME)-cmp
+      #   env:
+      #   - name: POD_NAME
+      #     valueFrom:
+      #       fieldRef:
+      #         fieldPath: metadata.name
+      #   volumeMounts:
+      #   - mountPath: /repo-cache
+      #     name: repo-cache
+      #   - mountPath: /git-config
+      #     name: git-config
+      # # Add init container to configure git
+      # - name: configure-git
+      #   image: alpine/git:2.40.1
+      #   env:
+      #   - name: POD_NAME
+      #     valueFrom:
+      #       fieldRef:
+      #         fieldPath: metadata.name
+      #   - name: HOME
+      #     value: "/git-config"
+      #   command:
+      #   - sh
+      #   - -c
+      #   - |
+      #     # Create base .gitconfig
+      #     cat > /git-config/.gitconfig <<EOF
+      #     [http]
+      #         postBuffer = 524288000
+      #     [core]
+      #         compression = 9
+      #         packedGitLimit = 512m
+      #         packedGitWindowSize = 512m
+      #     [pack]
+      #         deltaCacheSize = 512m
+      #         packSizeLimit = 512m
+      #         windowMemory = 512m
+      #     EOF
+
+      #     # Add safe directories (wildcard and pod-specific)
+      #     git config --global --add safe.directory "*"
+      #     git config --global --add safe.directory "/repo-cache/${POD_NAME}"
+      #     git config --global --add safe.directory "/repo-cache/${POD_NAME}-cmp"
+
+      #     chmod 666 /git-config/.gitconfig
+      #   volumeMounts:
+      #   - mountPath: /git-config
+      #     name: git-config
+      containers:
+      - name: argocd-repo-server
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        # Uncommented parameters for better performance
+        # - name: ARGOCD_REPO_SERVER_PARALLELISM_LIMIT
+        #   value: "5"
+        # - name: ARGOCD_REPO_CACHE_EXPIRATION
+        #   value: "3h"
+        - name: ARGOCD_EXEC_TIMEOUT
+          value: "180s"
+        # Add for custom cache path
+        # - name: TMPDIR
+        #   value: "/repo-cache/$(POD_NAME)"
+        # # Add home directory for Git configuration
+        # - name: HOME
+        #   value: "/git-config"
+        # Add resource limits to prevent OOM kills
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "500m"
+          limits:
+            memory: "2Gi"
+            cpu: "1000m"
+        command:
+        - argocd-repo-server
+        - --max-combined-directory-manifests-size=20M
+        - --repo-cache-expiration=3h
+        # - --repo-server-timeout-seconds=300
+        volumeMounts:
+        - mountPath: /usr/local/bin/helm
+          name: custom-tools
+          subPath: helm
+        # Mount shared Azure Files storage with fixed path instead of directly to /tmp
+        # - mountPath: /repo-cache
+        #   name: repo-cache
+        # Keep the default /tmp as emptyDir for temporary files
+        # - mountPath: /tmp
+        #   name: tmp-dir
+        # Mount git config
+        # - mountPath: /git-config
+        #   name: git-config
+      # Custom CMP container
+      - name: kustomize-build-with-helm
+        command: [/var/run/argocd/argocd-cmp-server]
+        image: alpine/k8s:1.29.0
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 999
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        # - name: TMPDIR
+        #   value: "/repo-cache/$(POD_NAME)-cmp"
+        # - name: HOME
+        #   value: "/git-config"
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "1Gi"
+            cpu: "500m"
+        volumeMounts:
+        - mountPath: /var/run/argocd
+          name: var-files
+        - mountPath: /home/argocd/cmp-server/plugins
+          name: plugins
+        - mountPath: /home/argocd/cmp-server/config/plugin.yaml
+          subPath: plugin.yaml
+          name: kustomize-build-with-helm
+        # Mount the custom Helm binary to this container too
+        - mountPath: /usr/local/bin/helm
+          name: custom-tools
+          subPath: helm
+        # Mount shared Azure Files volume with fixed path
+        # - mountPath: /repo-cache
+        #   name: repo-cache
+        # Keep the default /tmp as emptyDir for temporary files
+        # - mountPath: /tmp
+        #   name: tmp-dir
+        # Mount git config
+        # - mountPath: /git-config
+        #   name: git-config
+      volumes:
+      - name: custom-tools
+        emptyDir: {}
+      - name: plugins
+        emptyDir: {}
+      - name: var-files
+        emptyDir: {}
+      - configMap:
+          name: kustomize-build-with-helm
+        name: kustomize-build-with-helm
+      # Added separate emptyDir for temporary files that need permissions
+      # - name: tmp-dir
+      #   emptyDir: {}
+      # Add volume for git configuration
+      # - name: git-config
+      #   emptyDir: {}
+      # Use Azure Files Premium for persistent caching
+      # - name: repo-cache
+      #   persistentVolumeClaim:
+      #     claimName: argocd-repo-cache-pvc
+
+# annotation for the applications to specify the commit path 
+# Additionally to increase the performance of how the ArgoCD discovers changes in a monorepo we can set an annotation on Application level, to make ArgoCD aware of which commited files belongs to which Application so it will refresh state only of applications affected by the files actually commited
+# https://medium.com/@keska.damian/optimizing-argocd-repo-server-to-work-with-kustomize-in-monorepo-974c3a97334d
+# argocd.argoproj.io/manifest-generate-paths: .
+
+
+# Limit the number of concurrently processed manifests by repo-server
+# argocd-repo-server fork/exec config management tool to generate manifests. The fork can fail due to lack of memory and limit on the number of OS threads. The — parallelismlimit flag controls how many manifests generations are running concurrently and allows avoiding OOM kills.
+
+# In case you are using ArgoCD operator that does not allow appending commandline arguments to repo-server you can set an environment variable instead: 
+# ARGOCD_REPO_SERVER_PARALLELISM_LIMIT
+

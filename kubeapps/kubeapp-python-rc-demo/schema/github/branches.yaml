@@ -1,0 +1,123 @@
+# # source : https://github.com/crossplane-contrib/provider-upjet-github/blob/main/examples-generated/repo/v1alpha1/
+# apiVersion: repo.github.upbound.io/v1alpha1
+# kind: Branch
+# metadata:
+#   annotations:
+#     meta.upbound.io/example-id: repo/v1alpha1/branch
+#   labels:
+#     testing.upbound.io/example-name: kubeapp-python-rc-demo-dev
+#   name: kubeapp-python-rc-demo-dev
+# spec:
+#   providerConfigRef:
+#     name: github-default
+#   forProvider:
+#     branch: dev
+#     repositorySelector:
+#       matchLabels:
+#         testing.upbound.io/example-name: kubeapp-python-rc-demo
+---
+# Branch Protection for dev branch - Requires successful preview deployment
+apiVersion: repo.github.upbound.io/v1alpha1
+kind: BranchProtection
+metadata:
+  annotations:
+    meta.upbound.io/example-id: repo/v1alpha1/branchprotection
+  labels:
+    app.name: kubeapp-python-rc-demo
+    branch.name: dev
+    protection.type: deployment-gate
+  name: kubeapp-python-rc-demo-dev-protection
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    # Protect the dev branch
+    pattern: dev
+    repositoryIdSelector:
+      matchLabels:
+        testing.upbound.io/example-name: kubeapp-python-rc-demo
+
+    # Enforce protection rules for administrators
+    enforceAdmins: true
+
+    # Prevent force pushes and deletions
+    allowsForcePushes: false
+    allowsDeletions: false
+
+    # Require pull request reviews
+    requiredPullRequestReviews:
+    - dismissStaleReviews: true
+      requireCodeOwnerReviews: false # Set to true if you have CODEOWNERS
+      requiredApprovingReviewCount: 1
+      restrictDismissals: false
+
+    # Require all conversations to be resolved before merging
+    requireConversationResolution: true
+
+    # NEW: Require successful deployment to preview environment
+    # Not Included
+    # requiredDeploymentEnvironments:
+    # - "preview"
+
+    # CRITICAL: Required status checks including deployment validation
+    requiredStatusChecks:
+    - strict: true # Require branches to be up to date before merging
+      contexts:
+      # Standard CI checks
+      - "gate-check" ## Dev || preview
+      - "validate-pr" ## from dev
+      - "build-scan-push" ## from preview
+      - "deploy-preview" ## from preview
+      - "preview-deployment-validation"
+      # Add any other CI checks you want to require
+      # - "security-scan"
+      # - "lint-check"
+      # - "unit-tests"
+
+      # Optional: Restrict who can push to dev (if needed)
+      # restrictPushes:
+      # - pushAllowances:
+      #   - "your-admin-team"
+      #   - "your-maintainer-team"
+
+---
+
+# Optional: Additional protection for main branch
+# apiVersion: repo.github.upbound.io/v1alpha1
+# kind: BranchProtection
+# metadata:
+#   annotations:
+#     meta.upbound.io/example-id: repo/v1alpha1/branchprotection
+#   labels:
+#     app.name: kubeapp-python-rc-demo
+#     branch.name: main
+#     protection.type: standard
+#   name: kubeapp-python-rc-demo-main-protection
+# spec:
+#   providerConfigRef:
+#     name: github-default
+#   forProvider:
+#     pattern: main
+#     repositoryRef:
+#       name: kubeapp-python-rc-demo
+
+#     enforceAdmins: true
+#     allowsForcePushes: false
+#     allowsDeletions: false
+
+#     requiredPullRequestReviews:
+#     - dismissStaleReviews: true
+#       requireCodeOwnerReviews: true
+#       requiredApprovingReviewCount: 2  # Require 2 approvals for main
+#       restrictDismissals: true
+
+#     requiredStatusChecks:
+#     - strict: true
+#       contexts:
+#       - "build-scan-push"
+#       - "integration-tests"  # Add your main branch specific checks
+
+#     # Restrict pushes to main to specific teams/users
+#     # restrictPushes:
+#     # - pushAllowances:
+#     #   - "admin-team"

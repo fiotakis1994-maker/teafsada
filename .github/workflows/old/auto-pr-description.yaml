@@ -1,0 +1,25 @@
+
+name: Pull Request Text Generator Workflow
+
+on:
+  pull_request_target:
+    types: [opened]
+
+jobs:
+  generate-pr-text:
+    runs-on: ["self-hosted","linux","x64","novecore-1"]
+    steps:
+      - name: Generate PR Description
+        uses: vblagoje/pr-auto@v1
+        id: pr_auto
+        with:
+          openai_api_key: ${{ secrets.OPENAI_API_KEY }}
+          openai_base_url: "https://api.scaleway.ai/6df93b9a-93d4-49c0-bc6f-9a281d8470b2/v1"
+          github_token: ${{ secrets.KUBE_CORE_PAT }}
+          generation_model: "deepseek-r1-distill-llama-70b"
+          function_calling_model: "deepseek-r1-distill-llama-70b"  # Change this to use the same Scaleway model
+
+      - name: Update PR description
+        uses: vblagoje/update-pr@v1
+        with:
+          pr-body: ${{ steps.pr_auto.outputs.pr-text }}

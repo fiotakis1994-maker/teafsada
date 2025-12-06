@@ -1,0 +1,12 @@
+apiVersion: argoproj.io/v1alpha1
+kind: EventBus
+metadata:
+  name: default
+  namespace: argo-events
+spec:
+  nats:
+    native:
+      # For a minimal setup, use a single replica
+      replicas: 1
+      # If you need higher availability, use 3 replicas
+      # replicas: 3

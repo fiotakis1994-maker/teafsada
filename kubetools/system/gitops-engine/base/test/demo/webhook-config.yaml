@@ -1,0 +1,30 @@
+---
+apiVersion: repo.github.upbound.io/v1alpha1
+kind: RepositoryWebhook
+metadata:
+  name: release-q2-2025-workflows-gitops-engine-webhook
+spec:
+  forProvider:
+    # Reference the repository we defined earlier
+    repositoryRef:
+      name: release-q2-2025-workflows
+    
+    # List of events to send to webhook - at minimum we need push events
+    events:
+      - "push"
+      - "pull_request"  # Optional, include if you want PR events too
+      - "repository_dispatch"
+    # Active state of webhook
+    active: true
+    
+    # Configuration for the webhook
+    configuration:
+      - contentType: "json"
+        insecureSsl: false  # Set to true only if your webhook endpoint uses self-signed certs
+        urlSecretRef:
+          key: url
+          name: webhook-url-secret
+          namespace: gitops-engine # Match the namespace of your secret
+  
+  providerConfigRef:
+    name: github-default

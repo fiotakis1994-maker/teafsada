@@ -1,0 +1,23 @@
+[
+    {
+        "_id": "app-name",
+        "_comment": "This patches the project that the appset is registered on due to suffix",
+        "op": "replace",
+        "path": "/spec/template/metadata/name",
+        "value": "{{name}}-config-dev"
+    },
+    {
+        "_comment": "This patches the providers to point to the proper overlays",
+        "_id": "drySource",
+         "op": "replace",
+         "path": "/spec/template/spec/sourceHydrator/drySource/path",
+         "value": "kubetools/system/{{name}}-config/overlays/dev"
+    },
+    {
+        "_comment": "This patches the providers to point to the proper overlays",
+        "_id": "syncSource",
+         "op": "replace",
+         "path": "/spec/template/spec/sourceHydrator/syncSource/path",
+         "value": "kubetools/system/{{name}}-config/overlays/dev"
+    }
+]

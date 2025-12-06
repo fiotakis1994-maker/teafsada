@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: arc-systems
+
+helmCharts:
+- name: gha-runner-scale-set-controller
+  includeCRDs: true
+  releaseName: arc-controller
+  repo: oci://ghcr.io/actions/actions-runner-controller-charts
+  version: 0.11.0  # Check for the latest version
+  namespace: arc-systems
+  valuesFile: values.yaml

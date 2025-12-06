@@ -1,0 +1,48 @@
+# .github/workflows/hydrated-pr.yaml (in default branch, e.g., main)
+name: Hydrated Manifest Validation and PR
+
+on:
+  push:
+    branches:
+      - 'hydrated/**'  # Trigger on pushes to any hydrated/* branch
+
+jobs:
+  validate-and-create-pr:
+    runs-on: ["self-hosted","linux","x64","novecore-1"]
+    steps:
+      - name: Extract Environment
+        id: extract-env
+        run: |
+          # Extract "dev", "staging", etc., from branch name like hydrated/dev
+          ENV=$(echo "${{ github.ref }}" | awk -F/ '{print $3}')
+          echo "ENV=$ENV" >> $GITHUB_ENV
+
+      - name: Checkout Hydrated Branch
+        uses: actions/checkout@v3
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Validate YAML Syntax
+        run: |
+          # Validate all YAML files in the hydrated branch
+          find . -type f \( -name '*.yaml' -o -name '*.yml' \) -exec yq 'true' {} \; -exec echo "✅ Valid: {}" \;
+
+    #   - name: Validate Kubernetes Manifests
+    #     uses: instrumenta/kubeval@v0.1.0
+    #     with:
+    #       files: |
+    #         **/*.yaml
+    #         **/*.yml
+    #       strict: true  # Fail on unrecognized fields
+
+      - name: Create PR to kubenv
+        if: success()  # Only run if validation passed
+        uses: peter-evans/create-pull-request@v4
+        with:
+          token: ${{ secrets.KUBE_CORE_PAT }}  # PAT with repo write access
+          base: kubenv/${{ env.ENV }}  # Target branch (e.g., kubenv/dev)
+          title: "Deploy to ${{ env.ENV }} Environment"
+          body: "Automated PR from Argo CD hydrated manifests"
+          delete-branch: false
+          draft: false
+          labels: automated-pr,deployment

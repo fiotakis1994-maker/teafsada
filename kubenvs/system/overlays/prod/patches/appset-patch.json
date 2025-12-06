@@ -1,0 +1,44 @@
+[
+    {
+        "_comment": "This patches the argo project labels that define the ownership",
+        "op": "replace",
+        "path": "/metadata/labels/kubecore.eu~1kubenv",
+        "value": "prod"
+    },
+    {
+        "_comment": "This patches the argo application system tool to point to the proper overlay",
+         "op": "replace",
+         "path": "/spec/generators/0/list/elements/0/path",
+         "value": "kubetools/system/argocd/overlays/prod"
+    },
+    {
+        "_comment": "This patches the argo project labels that define the ownership",
+        "op": "replace",
+        "path": "/spec/template/metadata/labels/kubecore.eu~1kubenv",
+        "value": "prod"
+    },
+    {
+        "_comment": "This patches the name of the generated application",
+        "op": "replace",
+        "path": "/spec/template/spec/project",
+        "value": "kubecore-system-prod"
+    },
+    {
+        "_comment": "This patches the project that the appset is registered on due to suffix",
+        "op": "replace",
+        "path": "/spec/template/metadata/name",
+        "value": "{{name}}-prod"
+    },
+    {
+        "_comment": "This patches synchsource of the hydrator to point to correct branch",
+        "op": "replace",
+        "path": "/spec/template/spec/sourceHydrator/syncSource/targetBranch",
+        "value": "kubenv/prod"
+    },
+    {
+        "_comment": "This patches the intermediate branch that acts as gateway",
+        "op": "replace",
+        "path": "/spec/template/spec/sourceHydrator/hydrateTo/targetBranch",
+        "value": "hydrated/prod"
+    }
+]

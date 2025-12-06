@@ -1,0 +1,37 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+# - test/github-eventsource.yaml
+# - test/github-sensor.yaml
+# - test/github-webhook-ingress.yaml
+# - test/sensor-sa.yaml
+- eventbus.yaml
+
+- preview/eventsource.yaml
+- preview/github-webhook-ingress.yaml
+- preview/rbac.yaml
+- preview/sensor.yaml
+- preview/registry-credentials.yaml
+- preview/cron.yaml
+
+# - test/github-app-scripts.yaml
+# - test/github-preview-sensor.yaml
+# - test/preview-environment-manager.yaml
+# - test/preview-repository-dispatch.yaml
+# - test.yaml
+# - eventsource.yaml
+# - sensor.yaml
+- service-account.yaml
+- test-workflow.yaml
+- sa.yaml
+# - webhook-url-secret.yaml
+# - webhook-config.yaml
+# - workflows/preview-cleanup-workflow.yaml
+# - workflows/preview-deployment-workflow.yaml
+# - workflows/sensors.yaml
+
+
+# example
+# - create-nodegroup-example.yaml
+# - rbac-permissions-example.yaml

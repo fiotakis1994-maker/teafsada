@@ -1,0 +1,13 @@
+[
+    {
+      "_comment": "Update server args to use SSO auth mode",
+      "_id": "set-server-auth-mode-args",
+      "op": "replace",
+      "path": "/spec/template/spec/containers/0/args",
+      "value": [
+        "server",
+        "--auth-mode=sso",
+        "--secure=false"
+      ]
+    }
+]

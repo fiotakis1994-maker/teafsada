@@ -1,0 +1,70 @@
+apiVersion: argoproj.io/v1alpha1
+kind: EventSource
+metadata:
+  name: github-eventsource
+  namespace: gitops-engine
+spec:
+  service:
+    ports:
+    - name: webhook
+      port: 12000
+      targetPort: 12000
+  github:
+    # You can have multiple configurations for different repos
+    default:
+      # Define repositories to monitor
+      repositories:
+      - owner: novelcore # Replace with your GitHub org/username
+        names:
+        - kubeapp-python-rc-demo # Replace with your repository names
+        # - repo-name-2
+        # GitHub App authentication
+      githubApp:
+        privateKey:
+          name: github-app-private-key
+          key: private-key
+        appID: 990334 # Replace with your GitHub App ID
+        installationID: 54584049 # Replace with your GitHub App Installation ID
+
+      # Webhook configuration
+      webhook:
+        endpoint: /github-webhook
+        port: "12000"
+        method: POST
+        # This URL must be reachable from GitHub
+        # You'll need to set up an Ingress/Route for this
+        url: https://webhooks.gitops-engine.release-q2-2025-workflows.kubecore.eu # Replace with your actual URL
+
+      # Events to listen for
+      events:
+      - push
+      - pull_request
+      - issues
+      - release
+      - deployment
+      - deployment_status
+      # Or use "*" to listen to all events
+
+      # Optional: webhook secret for additional security
+      # webhookSecret:
+      #   name: github-webhook-secret
+      #   key: secret
+
+      insecure: false # Set to true only for testing
+      active: true
+      contentType: json
+---
+# GitHub App Private Key Secret
+# You'll need to create this with your GitHub App private key
+apiVersion: v1
+kind: Secret
+metadata:
+  name: github-app-private-key
+  namespace: gitops-engine
+  annotations:
+    kubernetes.io/description: "GitHub App private key for authentication"
+type: Opaque
+data:
+  # Base64 encoded GitHub App private key (PEM format)
+  # cat private-key.pem | base64 -w0
+  private-key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFb2dJQkFBS0NBUUVBdDF0OFNiclg2YTVKbUQ4Z2FmZVg4K3JFVGpwT2lvWTY3aldnb3V2S1JKUjFWck03Cm1aNHZlbjFZUnFraDRRUGtLQkdPRDk1MWVWREtxYldabnVkcko1K2QrT1VFcThGMFdGeG1yeFNtd2EwNzVvV0kKSGdVKzRnR1dnOXlmZHlrUmNodDEwbEU3MExPTVB5UEhxeG5iSzB5ZmVnME9LU29zS2k2V1pXcWk0RWs0ZG9kWApOQXFTeDJ4R3pDQlMxa0ZjSWcydEpYY2tQZVI4ZzU0eU11MGUraDdxb29DejRIY3piQTlzYmwxUk9mdW9yaE9vClJSeUVMU1ZXSmJNZDE4dmE2dUQraHc5S0dNcHRsVmNKeGJubkR0NFAyUG9KZHBwTnZsSGg5c2s4ZUxFR2VyL1kKRHZ5R1RLYXErV1NVcENsUlQwakhqWVkybzlLTXlEd1ltRG1FZXdJREFRQUJBb0lCQUQrNDA2RHNCazEzL0t1awpoS2RQSE1md052alkycUxaczNGRndlWGMvQmFKWVo0WC9BYVBLd0R1dnRjUHdHNXE0OGZwRWU0QjZlR1hhbGRBCmZYcjBBaEZyTDROb1ZBODgxQ3BCTW81Mkp0MzRUbkQyeHk5bnMwcm9NbDd4TlpvNzg0d3NidTRBdlVEeXBUTHMKUkYvNlJHanY0QnlTblBGQmJzZmFHUHAxN05UMUJpa1ZGbEZra3NkdUMrdkRLVnFOU09aQkIwd1IzZzdxdiszSQpQRkRHODBkK1RqcWFoWGR5ZUk3UHVBdUtKbEt5V3VGNThVMVAva2taRnc1MFBXRmpaQ2xnZGdpbnBmM0Fob09DCk9ZcHlTTVBGUkc0ZzRGc2ZzMFpDRlFjNXFTeEw3NldUNmZPUzJ1SHowUSs4d0NFSE5xYmJZaEtnTFozYlRzdWwKVStuaGtBRUNnWUVBN1hjVGkyNzZUdXhqN0FueWtIemJGZnlLMkdJMGJrMk80MDh4QVVWUWx6ampnTk1Kek1HeQoyTElWWHdPaDJXSnRzdWdKNGtOeEpadlhsY3BrSUZHR1FPRzUrVi8rRHNldjNITzdRU2FKVEt1Wm9MMUNjNWJaCnUveEhpdThXSlFFREdjT3lpYTVOSVJ3bzV3dGNaV25BaWVXakxyUFkxWmN2YnVGNVNlc0xrM3NDZ1lFQXhhdEEKWG5IeUdHRXV6V0thM1JTM2Jxa0tpL1gyUVdVS1dWc3VDMVNmUmE2QzFiUUgyZzlOTmgxc24xRzF5RVBtU2JjTwpzQk1aWTl4TnFPU1VBVlBva0JkT3hXTW96a1ltZW0waDR1cG94RGpZK25IajE3MW5CeUFnSjBTdDlqaG9wSDR1CjJmQWtaY1BMSnVRVFZnSWdrOUljTUtnRVBRT0xnWFFvVk1GQ2d3RUNnWUJ4dFhGZ2RUWGJFUXNQL2Z0dkFMcVEKSHF3RnpaQzV1TjNSTHh5U05UVFFGT2VyeW1LSTc3L0tVQXczd1MrQlBzYTB3clBvNnM2RmFjaWo2NVJpZldkQwpMbFMxZXlmV3Yvd1FIa0x1Z1p1QllUSmhhLzhrQm5vZ3NEODU0aDdDZldlVXNNY1BjcTF3UzJHeXNSZi9YOUpZCnRlT2IrM2E3WUhmUUtwdS9yNU9OZlFLQmdGNEFTSVloYmQzR0tYbW1rTHJlSlRWTTBpVW8vTWl3Z2pGb09RZE8KWU1mRWE1ZXhHNkxKY0JCeUFidnFJYVp4RTh5dWJ4K3dsWHgxd2NDMW91VFd3RnYxbVpJb3k3ajhoMFBsTGg0NQpGMFZwTzFZdVh3bXptcEU2NTgrRXk2Mnh1YUd3R0J1d0piNzNVMTdWUzVTMVFrVEp3SG9yRElqdmJLSk5XUGlsClJ6b0JBb0dBSUdYR1R1TUp2dnRyZTNHeVZlaUlQZ2xvcU8zZWVueFNFbEFEdkRtcHlFMFV5Vm9VblVYNnBwUEQKT2NPSEtHVWYrcjdobjNxQ1g3WENBQkFQSlVQeDJTd1ZSN1UvdmRQR21oazJrdmo3a21HSDFPMTcxd0xwZ2owUAoyWXpVcUI5K085emp3d0dHSVplZkhNMlFkWHhyalVRNnRMZGhSanYwaHFJRTR6ZnY3OGs9Ci0tLS0tRU5EIFJTQSBQUklWQVRFIEtFWS0tLS0tCg== # Replace with your actual private key

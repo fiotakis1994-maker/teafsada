@@ -1,0 +1,42 @@
+name: Release to Staging, activate hydration
+
+on:
+  repository_dispatch:
+    types:
+      - staging-environment-update
+
+jobs:
+  update-kustomization-staging:
+    runs-on: ["self-hosted","linux","x64","novecore-1"]
+    defaults:
+      run:
+        working-directory: kubeapps/${{github.event.client_payload.app_name}}/overlays/staging
+    env:
+      KUSTOMIZATION_PATH: "kubeapps/${{github.event.client_payload.app_name}}/overlays/staging"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Pull rebase
+        run: |
+          git pull --rebase
+
+      - name: Set up kustomize
+        run: |
+          curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
+          sudo mv ./kustomize /usr/local/bin/
+
+      - name: Update Kustomization file
+        run: |
+          image="${{github.event.client_payload.plain_image_name}}"
+          version="${{github.event.client_payload.version}}"
+          kustomize edit set image $image=$image:$version
+    
+      - name: Commit and push changes
+        run: |
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          git add .
+          git commit -m "Update stage release on version ${{github.event.client_payload.version}} for image ${{github.event.client_payload.plain_image_name}}"
+          git pull --rebase
+          git push

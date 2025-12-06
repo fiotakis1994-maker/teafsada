@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+- ../../base
+
+nameSuffix: -prod # This adds "-prod" suffix to all resources if desired
+
+patches:
+# global appset patch
+- target:
+    group: argoproj.io
+    version: v1alpha1
+    kind: ApplicationSet
+  path: patches/appset-patch.json
+# kubeapps patch
+- target:
+    group: argoproj.io
+    version: v1alpha1
+    kind: ApplicationSet
+    name: kubeapps
+  path: patches/kubeapps-patch.json

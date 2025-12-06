@@ -1,0 +1,34 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tenant-ingress
+  namespace: minio-s3
+  annotations:
+    cert-manager.io/cluster-issuer: "sys-prod-issuer"
+spec:
+  tls:
+    - hosts:
+        - minio.release-q2-2025-workflows.kubecore.eu
+        - console.minio.release-q2-2025-workflows.kubecore.eu
+      secretName: tenant-tls
+  rules:
+    - host: minio.release-q2-2025-workflows.kubecore.eu
+      http:
+        paths:
+          - pathType: Prefix
+            path: "/"
+            backend:
+              service:
+                name: minio
+                port:
+                  number: 80
+    - host: console.minio.release-q2-2025-workflows.kubecore.eu
+      http:
+        paths:
+          - pathType: Prefix
+            path: "/"
+            backend:
+              service:
+                name: myminio-console
+                port:
+                  number: 9090

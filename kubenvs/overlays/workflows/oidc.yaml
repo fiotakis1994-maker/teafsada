@@ -1,0 +1,99 @@
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: OpenIDConnectProvider
+metadata:
+  name: eks-cluster-oidc-provider
+  namespace: crossplane-system
+spec:
+  forProvider:
+    url: "https://oidc.eks.eu-central-1.amazonaws.com/id/A0F9B3643CEA91E8DB87959856493BC9"
+    clientIdList:
+      - sts.amazonaws.com
+    thumbprintList:
+      - 9e99a48a9960b14926bb7f3b02e22da0eccda0a1
+  providerConfigRef:
+    name: default
+---
+# Role Resource (unchanged)
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: Role
+metadata:
+  name: oidc-eks-cluster-oidc-provider-role
+  namespace: crossplane-system
+spec:
+  forProvider:
+    assumeRolePolicy: |
+      {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Federated": "arn:aws:iam::024848450407:oidc-provider/oidc.eks.eu-central-1.amazonaws.com/id/A0F9B3643CEA91E8DB87959856493BC9"
+            },
+            "Action": "sts:AssumeRoleWithWebIdentity",
+            "Condition": {
+              "StringEquals": {
+                "oidc.eks.eu-central-1.amazonaws.com/id/A0F9B3643CEA91E8DB87959856493BC9:sub": "system:serviceaccount:external-secrets:external-secrets",
+                "oidc.eks.eu-central-1.amazonaws.com/id/A0F9B3643CEA91E8DB87959856493BC9:aud": "sts.amazonaws.com"
+              }
+            }
+          }
+        ]
+      }
+    maxSessionDuration: 3600
+    path: /
+  providerConfigRef:
+    name: default
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: external-secrets
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: external-secrets
+  namespace: external-secrets
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::024848450407:role/oidc-eks-cluster-oidc-provider-role
+
+---
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: external-secrets-rolebinding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: external-secrets-controller
+subjects:
+  - kind: ServiceAccount
+    name: external-secrets
+    namespace: external-secrets
+# No need only for external provider.
+---
+apiVersion: eks.aws.upbound.io/v1beta1
+kind: IdentityProviderConfig
+metadata:
+  name: eks-cluster-oidc-provider-config
+  namespace: crossplane-system
+spec:
+  forProvider:
+    clusterNameRef:
+      name: katrina-cluster
+    # name: katrina-oidc
+    oidc:
+      - clientId: "sts.amazonaws.com"
+        issuerUrl: "https://oidc.eks.eu-central-1.amazonaws.com/id/A0F9B3643CEA91E8DB87959856493BC9"
+        # groupsClaim: "groups"          # Optional, based on your setup
+        # groupsPrefix: ""               # Optional, based on your setup
+        # usernameClaim: "sub"           # Adjust if necessary
+        # usernamePrefix: ""             # Optional, based on your setup
+    region: eu-central-1
+  providerConfigRef:
+    name: default
+---
+
+

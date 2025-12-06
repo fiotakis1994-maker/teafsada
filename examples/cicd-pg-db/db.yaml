@@ -1,0 +1,32 @@
+apiVersion: everest.percona.com/v1alpha1
+kind: DatabaseCluster
+metadata:
+  labels:
+    clusterName: skata2
+  name: skata2
+  namespace: everest
+spec:
+  backup:
+    pitr:
+      enabled: false
+  engine:
+    replicas: 1
+    resources:
+      cpu: "1"
+      memory: 1G
+    storage:
+      class: sbs-default
+      size: 5Gi
+    type: postgresql
+    userSecretsName: everest-secrets-skata2
+    version: "17.4"
+  monitoring:
+    resources: {}
+  proxy:
+    expose:
+      type: internal
+    replicas: 1
+    resources:
+      cpu: "1"
+      memory: 30M
+    type: pgbouncer

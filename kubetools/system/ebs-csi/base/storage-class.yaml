@@ -1,0 +1,53 @@
+# https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html
+
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: ebs-high-iops-encrypted
+provisioner: ebs.csi.aws.com
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true  # Enable volume expansion
+parameters:
+  # type: gp3
+  csi.storage.k8s.io/fstype: ext4
+  type: io2
+  iopsPerGB: "100"
+  encrypted: "true"
+# allowedTopologies:
+# - matchLabelExpressions:
+#   - key: topology.kubernetes.io/zone
+#     values:
+#     - eu-central-1
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: ebs-gen
+provisioner: ebs.csi.aws.com
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true  # Enable volume expansion
+parameters:
+  type: gp3
+  csi.storage.k8s.io/fstype: ext4
+  # type: io2
+  # iopsPerGB: "100"
+  encrypted: "false"
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: ebs-high-iops
+provisioner: ebs.csi.aws.com
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true  # Enable volume expansion
+parameters:
+  # type: gp3
+  csi.storage.k8s.io/fstype: ext4
+  type: io2
+  iopsPerGB: "100"
+  encrypted: "true"
+# allowedTopologies:
+# - matchLabelExpressions:
+#   - key: topology.kubernetes.io/zone
+#     values:
+#     - eu-central-1

@@ -1,0 +1,25 @@
+# rollout.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: kubeapp-python-rc-demo-rollout
+  annotations:
+    # Argocd synch wave
+    argocd.argoproj.io/sync-wave: "1"
+  labels: 
+    kubeapp: kubeapp-python-rc-demo
+    kubenv: base
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: kubeapp-python-rc-demo
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: kubeapp-python-rc-demo
+  strategy:
+    canary:
+      steps:
+      - setWeight: 20
+      - pause: {duration: 1h}

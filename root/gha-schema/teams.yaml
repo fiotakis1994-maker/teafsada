@@ -1,0 +1,163 @@
+apiVersion: team.github.upbound.io/v1alpha1
+kind: Team
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/team
+  labels:
+    testing.upbound.io/example-name: nvcr
+  name: nvcr
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    description: nvcr cool team
+    name: nvcr
+    # parentTeamId: novelcore_bckp
+    # parentTeamReadSlug: novelcore_bckp
+    # parentTeamReadId
+    privacy: closed
+
+---
+apiVersion: team.github.upbound.io/v1alpha1
+kind: Team
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/team
+  labels:
+    testing.upbound.io/example-name: demo-project
+  name: demo-project
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    description: demo-project cool team
+    name: demo-project
+    parentTeamId: '12972099' # nvcr team id
+    # parentTeamReadSlug: nvcr
+    # parentTeamReadId
+    privacy: closed
+
+---
+apiVersion: team.github.upbound.io/v1alpha1
+kind: Team
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/team
+  labels:
+    testing.upbound.io/example-name: demo-project-software
+  name: demo-project-software
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    description: demo-project software cool team
+    name: demo-project-software
+    parentTeamId: '12972070' # nvcr team id
+    # parentTeamReadSlug: nvcr
+    # parentTeamReadId
+    privacy: closed
+
+---
+apiVersion: team.github.upbound.io/v1alpha1
+kind: Team
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/team
+  labels:
+    testing.upbound.io/example-name: demo-project-ops
+  name: demo-project-ops
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    description: demo-project ops cool team
+    name: demo-project-ops
+    parentTeamId: '12972070' # nvcr team id
+    # parentTeamReadSlug: nvcr
+    # parentTeamReadId
+    privacy: closed
+
+---
+apiVersion: team.github.upbound.io/v1alpha1
+kind: Team
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/team
+  labels:
+    testing.upbound.io/example-name: demo-project-buisness
+  name: demo-project-buisness
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    description: demo-project buisness cool team
+    name: demo-project-buisness
+    parentTeamId: '12972070' # nvcr team id
+    # parentTeamReadSlug: nvcr
+    # parentTeamReadId
+    privacy: closed
+---
+apiVersion: team.github.upbound.io/v1alpha1
+kind: Members
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/members
+  labels:
+    testing.upbound.io/example-name: demo-project-ops-members
+  name: demo-project-ops-members
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    members:
+    - role: maintainer
+      username: AbstractVersion
+    - role: member
+      username: meter-peter
+    - role: member
+      username: dfourakis
+    teamIdSelector:
+      matchLabels:
+        testing.upbound.io/example-name: demo-project-ops
+---
+apiVersion: team.github.upbound.io/v1alpha1
+kind: Members
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/members
+  labels:
+    testing.upbound.io/example-name: demo-project-buisness-members
+  name: demo-project-buisness-members
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    members:
+    - role: maintainer
+      username: dfourakis
+    - role: member
+      username: meter-peter
+    teamIdSelector:
+      matchLabels:
+        testing.upbound.io/example-name: demo-project-buisness
+---
+apiVersion: team.github.upbound.io/v1alpha1
+kind: Members
+metadata:
+  annotations:
+    meta.upbound.io/example-id: team/v1alpha1/members
+  labels:
+    testing.upbound.io/example-name: demo-project-software-members
+  name: demo-project-software-members
+spec:
+  providerConfigRef:
+    name: github-default
+  forProvider:
+    members:
+    - role: maintainer
+      username: meter-peter
+    - role: member
+      username: dfourakis
+    teamIdSelector:
+      matchLabels:
+        testing.upbound.io/example-name: demo-project-software
